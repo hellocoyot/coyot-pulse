@@ -1,5 +1,16 @@
 # Deploying Coyot Pulse on the AIC server
 
+> **Current production setup (Dec 2026):** Pulse runs on the AIC VPS (`148.113.6.25`) as the
+> isolated `coyot-pulse` systemd service on `127.0.0.1:23130`, installed by `deploy/aic-deploy.sh`
+> (the server downloads the build from GitHub Releases and checks its SHA-256).
+> Public traffic reaches it through a **Cloudflare Tunnel** (`cloudflared` service, tunnel `coyot-pulse`,
+> set up by `deploy/tunnel-setup.sh`); `pulse.coyot.ai` is a proxied CNAME to that tunnel.
+> The AIC custom domain `pulse.coyot.ai → :80` + nginx site also exist and work (tested 300 held
+> connections from one IP), so switching DNS back to an A record `148.113.6.25` (DNS only) is a valid fallback.
+> Load tests should run from a stable network (e.g. the VPS itself): a phone hotspot on a mobile network
+> corrupted many-parallel TLS connections from one laptop, which looked like a server limit but was not.
+> The generic Docker/certbot guide below is kept for other servers.
+
 You'll end up with **https://pulse.coyot.ai** served from your own server:
 
 ```
