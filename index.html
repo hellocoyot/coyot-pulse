@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coyot Pulse · Join a live quiz</title>
+<meta name="description" content="Live quizzes and session feedback by Coyot AI.">
+<meta name="theme-color" content="#0b0a14">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/stage.css">
+<style>
+  .pin{font-size:clamp(34px,10vw,52px);font-weight:800;letter-spacing:.25em;text-align:center;padding:14px 10px 14px calc(10px + .25em);font-variant-numeric:tabular-nums}
+  .pin::placeholder{letter-spacing:.25em;color:rgba(255,255,255,.22)}
+  .joincard{width:100%;max-width:420px;margin:0 auto}
+  .joincard .btn{width:100%;margin-top:12px}
+  .or{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:28px 0 14px}
+  .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+  .avatars{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-top:16px}
+  .av{aspect-ratio:1;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:24px;display:grid;place-items:center;transition:transform .2s var(--ease),background .2s}
+  .av:hover{transform:scale(1.08)}
+  .av.on{background:color-mix(in oklab,var(--brand) 35%,transparent);border-color:var(--brand);transform:scale(1.1)}
+  .me{font-size:84px;line-height:1;margin-bottom:14px;animation:bob 2.4s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
+  .scorepill{display:inline-flex;gap:8px;align-items:center;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+  .qhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;font-size:13px;font-weight:700;color:var(--muted)}
+  .timer{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:18px}
+  .timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));transform-origin:left;border-radius:9px}
+  .qtext{font-size:clamp(20px,5vw,30px);line-height:1.25;letter-spacing:-.02em;font-weight:700;margin-bottom:18px}
+  .qimg{width:100%;max-height:200px;object-fit:contain;border-radius:14px;margin-bottom:16px;background:rgba(0,0,0,.2)}
+  .result{font-size:clamp(40px,12vw,64px);font-weight:800;letter-spacing:-.03em;line-height:1}
+  .ok{color:var(--good)}.no{color:var(--bad)}
+  .pts{font-size:22px;font-weight:800;margin-top:10px;font-variant-numeric:tabular-nums}
+  .rank{font-size:clamp(64px,20vw,110px);font-weight:800;letter-spacing:-.05em;line-height:1}
+  .bounce{animation:pop .6s var(--ease)}
+  .pulse-dot{width:12px;height:12px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(61,220,151,.6);animation:pd 1.6s infinite;display:inline-block}
+  @keyframes pd{70%{box-shadow:0 0 0 14px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
+  @media (max-width:420px){.avatars{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><div class="grid-lines"></div></div>
+  <header class="top">
+    <div class="brands" id="brands"><span class="wordmark">coyot<b>.</b>ai</span></div>
+    <div id="scoreTop"></div>
+  </header>
+  <main id="stage" aria-live="polite"></main>
+  <footer id="foot">Coyot <b>Pulse</b> · live quizzes &amp; feedback</footer>
+
+<script type="module">
+import { MODE, Auth, Games } from './js/db.js';
+import { $, $$, esc, param, toast, confetti, applyBrand, renderBrands, AVATARS, TILES, demoBadge } from './js/ui.js';
+
+demoBadge(MODE);
+let user = null, pin = '', G = null, me = null, unsub = [], screenKey = '', deadline = 0, raf = 0;
+const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { } } };
+
+function show(html, key) {
+  screenKey = key || '';
+  const stage = $('#stage');
+  stage.querySelectorAll('.screen').forEach(s => { s.classList.add('leave'); setTimeout(() => s.remove(), 300); });
+  const el = document.createElement('section');
+  el.className = 'screen';
+  el.innerHTML = html;
+  stage.appendChild(el);
+  return el;
+}
+
+/* ───── 1. PIN ───── */
+function pinScreen(prefill) {
+  const el = show(`<div class="joincard center stagger">
+      <div class="big-emoji wave">⚡</div>
+      <h1 style="font-size:clamp(32px,8vw,48px)">Join the <span class="grad">live quiz</span></h1>
+      <p class="sub">Enter the game PIN shown on the big screen.</p>
+      <form id="f" style="width:100%;margin-top:26px">
+        <input class="field pin" id="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="000000" value="${esc(prefill || '')}" aria-label="Game PIN">
+        <button class="btn" id="go">Enter <span class="arr">→</span></button>
+      </form>
+      <div class="or" style="width:100%">or</div>
+      <a class="btn glass" href="feedback.html" style="width:100%">💬 Give session feedback</a>
+    </div>`, 'pin');
+  const inp = el.querySelector('#pin');
+  inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); };
+  el.querySelector('#f').onsubmit = async e => {
+    e.preventDefault();
+    const p = inp.value.trim();
+    if (p.length !== 6) return toast('The PIN has 6 digits');
+    const btn = el.querySelector('#go'); btn.disabled = true;
+    try {
+      const g = await Games.get(p);
+      if (!g) throw new Error("We couldn't find that game — check the PIN.");
+      if (g.status === 'ended') throw new Error('That game has already finished.');
+      enterGame(p);
+    } catch (err) { toast(err.message || 'Something went wrong'); btn.disabled = false; }
+  };
+  setTimeout(() => inp.focus(), 300);
+}
+
+/* ───── 2. nickname ───── */
+async function enterGame(p) {
+  pin = p;
+  history.replaceState(null, '', '?pin=' + pin);
+  const brand = await Games.brand(pin);
+  applyBrand(brand.brandColor);
+  renderBrands($('#brands'), brand);
+  user = await Auth.anon();
+  me = await Games.player(pin, user.uid);
+  if (me) return listen();
+  let avatar = AVATARS[Math.random() * AVATARS.length | 0];
+  const el = show(`<div class="joincard stagger">
+      <div class="eyebrow">${esc(brand.title || 'Live quiz')}</div>
+      <h2>What should we call you?</h2>
+      <form id="f" style="margin-top:20px">
+        <input class="field" id="nick" maxlength="20" autocomplete="nickname" placeholder="Your nickname" style="text-align:center;font-weight:700;font-size:22px">
+        <div class="avatars" id="avs">${AVATARS.map(a => `<button type="button" class="av ${a === avatar ? 'on' : ''}" data-a="${a}">${a}</button>`).join('')}</div>
+        <button class="btn" id="go" style="margin-top:20px">I'm ready <span class="arr">→</span></button>
+      </form></div>`, 'nick');
+  el.querySelector('#avs').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; avatar = b.dataset.a; $$('.av', el).forEach(x => x.classList.toggle('on', x === b)); };
+  el.querySelector('#f').onsubmit = async e => {
+    e.preventDefault();
+    const name = el.querySelector('#nick').value.trim().replace(/\s+/g, ' ');
+    if (!name) return toast('Pick a nickname first 🙂');
+    const btn = el.querySelector('#go'); btn.disabled = true;
+    try {
+      if (await Games.nameTaken(pin, name)) { btn.disabled = false; return toast('Someone already took that name'); }
+      await Games.join(pin, user.uid, name, avatar);
+      listen();
+    } catch (err) { console.error(err); toast('Could not join — the game may have started or ended.'); btn.disabled = false; }
+  };
+  setTimeout(() => el.querySelector('#nick').focus(), 300);
+}
+
+/* ───── 3. live ───── */
+async function listen() {
+  unsub.forEach(u => u && u()); unsub = [];
+  unsub.push(await Games.watchPlayer(pin, user.uid, p => {
+    if (!p) { if (me) kicked(); return; }
+    me = Object.assign({ id: user.uid }, p);
+    renderScore();
+    if (G) route(); // scores land just before the game flips to reveal; re-check the screen
+  }));
+  unsub.push(await Games.watch(pin, g => { G = g; route(); }));
+}
+
+function rankOf() { return me && me.rank ? me.rank : null; }
+function renderScore() {
+  $('#scoreTop').innerHTML = me ? `<span class="scorepill">${esc(me.avatar)} ${esc(me.name)} · ${me.score || 0}</span>` : '';
+}
+
+function route() {
+  if (!G) return show(`<div class="center"><div class="big-emoji">🌙</div><h2>This game no longer exists</h2><div class="actions"><a class="btn" href="./">Back</a></div></div>`, 'gone');
+  if (!me) return;
+  if (G.status === 'lobby') return lobby();
+  if (G.status === 'question') return questionScreen();
+  if (G.status === 'reveal') return revealScreen();
+  if (G.status === 'leaderboard') return standing();
+  if (G.status === 'ended') return finalScreen();
+}
+
+function lobby() {
+  if (!me || screenKey === 'lobby') return;
+  show(`<div class="center stagger">
+      <div class="me">${esc(me.avatar)}</div>
+      <h1 style="font-size:clamp(30px,8vw,46px)">You're in, ${esc(me.name)}!</h1>
+      <p class="sub">See your name on the big screen? The quiz starts soon.</p>
+      <div class="chips" style="justify-content:center"><span class="chip"><span class="pulse-dot"></span> Waiting for the host</span></div>
+    </div>`, 'lobby');
+}
+
+function myAnswerKey() { return 'pulse_ans_' + pin + '_' + G.qIndex; }
+
+function questionScreen() {
+  const key = 'q' + G.qIndex;
+  const c = G.current; if (!c) return;
+  const chosen = ss.get(myAnswerKey());
+  if (chosen !== null) return locked(Number(chosen));
+  if (screenKey === key) return;
+  deadline = Date.now() + c.time * 1000;
+  const el = show(`
+    <div class="qhead"><span>Question ${G.qIndex + 1} of ${G.total}</span><span id="secs">${c.time}s</span></div>
+    <div class="timer"><i id="tbar"></i></div>
+    ${c.image ? `<img class="qimg" src="${c.image}" alt="">` : ''}
+    <div class="qtext">${esc(c.text)}</div>
+    <div class="tiles">${c.options.map((o, i) => `<button class="tile" style="--t:${TILES[i].c}" data-i="${i}"><span class="shape">${TILES[i].s}</span><span class="txt">${esc(o)}</span></button>`).join('')}</div>`, key);
+  el.querySelectorAll('.tile').forEach(b => b.onclick = () => answer(Number(b.dataset.i)));
+  cancelAnimationFrame(raf);
+  const total = c.time * 1000;
+  (function tick() {
+    const left = Math.max(0, deadline - Date.now());
+    const bar = $('#tbar'); if (!bar || screenKey !== key) return;
+    bar.style.transform = `scaleX(${left / total})`;
+    $('#secs').textContent = Math.ceil(left / 1000) + 's';
+    if (left > 0) raf = requestAnimationFrame(tick);
+    else el.querySelectorAll('.tile').forEach(b => b.disabled = true);
+  })();
+}
+
+async function answer(i) {
+  if (ss.get(myAnswerKey()) !== null) return;
+  ss.set(myAnswerKey(), String(i));
+  if (navigator.vibrate) navigator.vibrate(30);
+  locked(i);
+  try { await Games.answer(pin, G.qIndex, user.uid, i); }
+  catch (e) { console.warn(e); if (!/already/i.test(e.message || '')) toast("Too late — time's up for this one ⏱"); }
+}
+
+function locked(i) {
+  const key = 'locked' + G.qIndex;
+  if (screenKey === key) return;
+  const c = G.current;
+  show(`<div class="center stagger">
+      <div class="tile" style="--t:${TILES[i].c};width:100%;max-width:340px;justify-content:center"><span class="shape">${TILES[i].s}</span><span class="txt" style="flex:none">${esc(c.options[i])}</span></div>
+      <h2 style="margin-top:26px">Locked in! ⚡</h2>
+      <p class="sub">Fingers crossed… waiting for everyone else.</p></div>`, key);
+}
+
+function revealScreen() {
+  if (!me) return;
+  const key = 'rev' + G.qIndex + '_' + (me.score || 0) + '_' + rankOf(); if (screenKey === key) return;
+  const first = !screenKey.startsWith('rev' + G.qIndex + '_');
+  const chosen = ss.get(myAnswerKey());
+  const isPoll = !G.reveal || !G.reveal.correct || !G.reveal.correct.length;
+  const r = rankOf();
+  let head, cls;
+  if (isPoll) { head = chosen === null ? 'Results are in' : 'Thanks for voting!'; cls = ''; }
+  else if (chosen === null) { head = "Time's up ⏱"; cls = 'no'; }
+  else if (me.lastCorrect) { head = 'Correct!'; cls = 'ok'; }
+  else { head = 'Not quite'; cls = 'no'; }
+  const correctTxt = !isPoll ? G.reveal.correct.map(i => G.current.options[i]).join(' / ') : '';
+  show(`<div class="center stagger">
+      <div class="big-emoji bounce">${isPoll ? '📊' : me.lastCorrect ? '✅' : chosen === null ? '⌛' : '❌'}</div>
+      <div class="result ${cls}">${head}</div>
+      ${!isPoll && me.lastCorrect ? `<div class="pts">+${me.lastPoints || 0} points${(me.streak || 0) >= 2 ? ` · 🔥 ${me.streak} in a row` : ''}</div>` : ''}
+      ${!isPoll && !me.lastCorrect ? `<p class="sub">Answer: <b>${esc(correctTxt)}</b></p>` : ''}
+      <div class="chips" style="justify-content:center"><span class="chip">🏆 ${r ? ordinal(r) + ' place' : '—'}</span><span class="chip">⭐ ${me.score || 0} pts</span></div>
+    </div>`, key);
+  if (!isPoll && me.lastCorrect && first) confetti(1400);
+}
+
+function standing() {
+  if (!me) return;
+  const key = 'lb' + G.qIndex + '_' + rankOf(); if (screenKey === key) return;
+  const r = rankOf();
+  show(`<div class="center stagger">
+      <div class="eyebrow">After question ${G.qIndex + 1}</div>
+      <div class="rank">${r ? ordinal(r) : '–'}</div>
+      <p class="sub">${r === 1 ? "You're leading! 👑 Stay sharp." : me.ahead ? `Only <b>${me.gap || 0}</b> points behind ${esc(me.ahead)}` : ''}</p>
+      <div class="chips" style="justify-content:center"><span class="chip">⭐ ${me.score || 0} pts</span><span class="chip">✅ ${me.correct || 0} correct</span></div></div>`, key);
+}
+
+function finalScreen() {
+  if (!me) return;
+  const r = rankOf();
+  if (screenKey === 'final' + r) return;
+  const first = !screenKey.startsWith('final');
+  const medal = ['🥇', '🥈', '🥉'][r - 1] || '🎉';
+  show(`<div class="center stagger">
+      <div class="big-emoji bounce" style="font-size:84px">${medal}</div>
+      <div class="eyebrow">Final result</div>
+      <div class="rank">${r ? ordinal(r) : '–'}</div>
+      <p class="sub">${r && r <= 3 ? 'On the podium — brilliant work!' : 'Thanks for playing — great effort!'}</p>
+      <div class="chips" style="justify-content:center"><span class="chip">⭐ ${me.score || 0} pts</span><span class="chip">✅ ${me.correct || 0} / ${G.total} correct</span></div>
+      <div class="actions"><a class="btn" href="feedback.html">💬 Share session feedback</a></div></div>`, 'final' + r);
+  if (r && r <= 3 && first) setTimeout(() => confetti(4000), 300);
+}
+
+function kicked() {
+  unsub.forEach(u => u && u()); unsub = [];
+  show(`<div class="center"><div class="big-emoji">👋</div><h2>You were removed from this game</h2><div class="actions"><a class="btn" href="./">Back</a></div></div>`, 'kicked');
+}
+
+function ordinal(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+
+const p = param('pin');
+if (/^\d{6}$/.test(p)) { Games.get(p).then(g => g && g.status !== 'ended' ? enterGame(p) : pinScreen(p)).catch(() => pinScreen(p)); }
+else pinScreen('');
+</script>
+</body>
+</html>

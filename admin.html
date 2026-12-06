@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Coyot Pulse</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{--brand:#7c5cff;--ink:#141225;--muted:#62627a;--faint:#9a9ab0;--line:#e7e6ef;--soft:#f6f5fb;--bg:#fbfbfe;--card:#fff;
+    --good:#16a36a;--goodbg:#e6f7ef;--warn:#b7791f;--warnbg:#fdf3e1;--bad:#d9455f;--ease:cubic-bezier(.2,.8,.2,1)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased;min-height:100vh}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none}
+  a{color:inherit}
+  .hidden{display:none!important}
+  .bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 24px;background:rgba(251,251,254,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.02em;text-decoration:none}
+  .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--brand),#ff5fa2);display:grid;place-items:center;color:#fff;font-size:15px}
+  .logo .l{color:var(--muted);font-weight:600}
+  .tabs{display:flex;gap:4px;margin-left:18px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px}
+  .tabs button{white-space:nowrap;height:32px;padding:0 14px;border-radius:9px;font-weight:700;color:var(--muted);font-size:13.5px}
+  .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,18,37,.08)}
+  .grow{flex:1}
+  .btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:10px;font-weight:700;font-size:14px;transition:all .15s;white-space:nowrap;text-decoration:none}
+  .btn.primary{background:var(--ink);color:#fff}.btn.primary:hover{background:#2b2840}
+  .btn.brand{background:var(--brand);color:#fff}.btn.brand:hover{filter:brightness(1.08)}
+  .btn.line{border:1px solid var(--line);background:#fff}.btn.line:hover{border-color:#cfcde0;background:var(--soft)}
+  .btn.danger{color:var(--bad)}
+  .btn.sm{height:32px;padding:0 11px;font-size:13px;border-radius:9px}
+  .btn[disabled]{opacity:.5;pointer-events:none}
+  .icon-btn{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted);flex:none}
+  .icon-btn:hover{background:var(--soft);color:var(--ink)}
+  .avatar{width:32px;height:32px;border-radius:50%;background:var(--soft);border:1px solid var(--line);overflow:hidden;display:grid;place-items:center;font-weight:700;color:var(--muted)}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .wrap{max-width:1160px;margin:0 auto;padding:24px 24px 60px}
+  .hero{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;padding:22px 24px;border-radius:18px;color:#fff;margin-bottom:28px;
+    background:radial-gradient(120% 140% at 0% 0%,#7c5cff 0%,#4b2fd1 45%,#1b1438 100%);box-shadow:0 20px 50px -20px rgba(76,47,209,.55);position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-60px;top:-80px;width:260px;height:260px;border-radius:50%;background:#ff5fa2;filter:blur(70px);opacity:.45}
+  .hero>*{position:relative;z-index:1}
+  .hero .k{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+  .hero h2{font-size:20px;letter-spacing:-.02em;margin:6px 0 4px}
+  .hero p{opacity:.82;font-size:13.5px;line-height:1.5;max-width:64ch}
+  .linkbox{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .linkbox input{flex:1;min-width:200px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;padding:0 12px;font-size:13px}
+  .hero .btn.line{background:#fff;border:0;color:var(--ink)}
+  .hero .cur{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:14px 16px;min-width:220px}
+  .hero .cur b{display:block;font-size:15px;margin-top:4px}.hero .cur small{opacity:.75}
+  .toolbar{display:flex;align-items:center;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+  .toolbar h3{font-size:18px;letter-spacing:-.02em;margin-right:auto}
+  .search{height:38px;border-radius:10px;border:1px solid var(--line);padding:0 12px;background:#fff;min-width:220px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 14px;position:relative;overflow:hidden;transition:box-shadow .2s,transform .2s;display:flex;flex-direction:column}
+  .pcard:hover{box-shadow:0 12px 30px -12px rgba(20,18,37,.18);transform:translateY(-2px)}
+  .pcard::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--c,var(--brand))}
+  .pc-top{display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap;min-height:22px}
+  .pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:700}
+  .pill.open{background:var(--goodbg);color:var(--good)}.pill.closed{background:#f1f0f5;color:var(--muted)}
+  .pill.current{background:#efeaff;color:#5a3ee0}.pill.client{background:var(--warnbg);color:var(--warn)}
+  .pcard h4{font-size:16px;letter-spacing:-.015em;line-height:1.3}
+  .meta{color:var(--muted);font-size:13px;margin-top:4px}
+  .pc-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+  .pcard .spacer{height:14px}
+  .empty{text-align:center;padding:56px 20px;color:var(--muted);border:1.5px dashed var(--line);border-radius:18px;background:#fff}
+  .empty .big{font-size:42px;margin-bottom:10px}.empty h3{color:var(--ink)}
+  /* drawers */
+  .scrim{position:fixed;inset:0;background:rgba(20,18,37,.4);backdrop-filter:blur(2px);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
+  .scrim.show{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,100%);background:var(--bg);z-index:41;transform:translateX(100%);transition:transform .35s var(--ease);display:flex;flex-direction:column;box-shadow:-20px 0 60px rgba(20,18,37,.2)}
+  .drawer.show{transform:none}
+  .dh{display:flex;align-items:center;gap:10px;padding:16px 22px;border-bottom:1px solid var(--line);background:#fff}
+  .dh h3{font-size:18px;letter-spacing:-.02em}
+  .db{flex:1;overflow:auto;padding:22px}
+  .df{display:flex;gap:10px;align-items:center;padding:14px 22px;border-top:1px solid var(--line);background:#fff;flex-wrap:wrap}
+  .sect{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+  .sect>h5{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .sect>h5 .btn{text-transform:none;letter-spacing:0}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .f{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.f:last-child{margin-bottom:0}
+  .f label{font-size:12.5px;font-weight:700;color:var(--muted)}
+  .in{height:40px;border-radius:10px;border:1px solid var(--line);padding:0 12px;background:#fff;width:100%;transition:border-color .15s,box-shadow .15s}
+  textarea.in{height:auto;min-height:74px;padding:10px 12px;resize:vertical;line-height:1.45}
+  .in:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(124,92,255,.15)}
+  select.in{padding:0 8px}
+  .switch{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;font-weight:600}
+  .switch input{display:none}
+  .switch i{width:38px;height:22px;border-radius:999px;background:#d9d8e4;position:relative;transition:background .2s;flex:none}
+  .switch i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s var(--ease);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .switch input:checked+i{background:var(--brand)}.switch input:checked+i::after{transform:translateX(16px)}
+  .switch small{display:block;font-weight:500;color:var(--muted);font-size:12.5px}
+  .drop{border:1.5px dashed #cfcde0;border-radius:14px;padding:14px;display:flex;align-items:center;gap:14px;cursor:pointer;background:var(--soft);transition:border-color .15s,background .15s}
+  .drop:hover,.drop.over{border-color:var(--brand);background:#f3f0ff}
+  .drop .prev{width:110px;height:60px;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;flex:none;color:var(--faint);font-size:22px}
+  .drop .prev img{max-width:92%;max-height:80%;object-fit:contain}
+  .drop b{display:block}.drop small{color:var(--muted)}
+  .swatches{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .sw{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);transition:transform .15s}
+  .sw:hover{transform:scale(1.12)}.sw.on{box-shadow:0 0 0 2px var(--ink)}
+  .colorin{width:40px;height:32px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff;cursor:pointer}
+  .hexin{width:96px;height:32px;font-size:13px;font-family:ui-monospace,Menlo,monospace}
+  .tiny{font-size:12px;color:var(--muted);line-height:1.5}
+  /* question builder */
+  .qlist{display:flex;flex-direction:column;gap:12px}
+  .qi{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;transition:box-shadow .2s,border-color .2s;animation:qin .3s var(--ease)}
+  .qi:focus-within{border-color:#cdc3ff;box-shadow:0 6px 20px -10px rgba(124,92,255,.35)}
+  @keyframes qin{from{opacity:0;transform:translateY(8px)}}
+  .qh{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .qn{width:26px;height:26px;border-radius:8px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+  .qsel{height:32px;border-radius:9px;border:1px solid var(--line);padding:0 8px;background:var(--soft);font-weight:600;font-size:13px}
+  .qreq{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer}
+  .qprev{margin-top:8px;font-size:12px;color:var(--faint)}
+  .addq{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .addq button{height:32px;padding:0 10px;border-radius:9px;border:1px dashed #cfcde0;color:var(--muted);font-weight:600;font-size:12.5px;background:#fff}
+  .addq button:hover{border-color:var(--brand);color:var(--brand);background:#f7f5ff}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .optrow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 6px;background:#fff;transition:border-color .15s,background .15s}
+  .optrow .sh{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:14px;flex:none}
+  .optrow input.oi{flex:1;min-width:0;border:0;height:30px;padding:0 4px;background:transparent}
+  .optrow input.oi:focus{outline:none}
+  .optrow.ok{border-color:var(--good);background:var(--goodbg)}
+  .okbtn{height:28px;padding:0 9px;border-radius:8px;font-size:12px;font-weight:700;color:var(--faint);border:1px solid var(--line);background:#fff;flex:none}
+  .optrow.ok .okbtn{background:var(--good);border-color:var(--good);color:#fff}
+  .qimgbox{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .qimgbox img{height:54px;border-radius:8px;border:1px solid var(--line)}
+  /* responses */
+  .rq{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;margin-bottom:12px}
+  .rq h6{font-size:14px;margin-bottom:10px}
+  .rbar{display:grid;grid-template-columns:minmax(90px,160px) 1fr 40px;gap:10px;align-items:center;font-size:13px;margin:6px 0}
+  .rbar .t{height:10px;border-radius:9px;background:var(--soft);overflow:hidden}.rbar .t i{display:block;height:100%;background:var(--brand);border-radius:9px}
+  .rbar b{text-align:right;font-variant-numeric:tabular-nums}
+  .bignum{font-size:30px;font-weight:800;letter-spacing:-.02em}
+  .texts{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+  .texts div{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.45}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}.kpi span{display:block;font-size:12px;color:var(--muted);font-weight:700}
+  /* modal + gate */
+  .modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(20,18,37,.45);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s}
+  .modal.show{opacity:1;pointer-events:auto}
+  .mcard{background:#fff;border-radius:20px;padding:24px;width:min(380px,100%);text-align:center;transform:scale(.96);transition:transform .25s var(--ease)}
+  .modal.show .mcard{transform:none}
+  .mcard h3{font-size:18px;letter-spacing:-.02em}
+  #qrBox{display:grid;place-items:center;margin:18px auto;padding:14px;border-radius:16px;border:1px solid var(--line);width:min(270px,100%)}
+  #qrBox img,#qrBox canvas{width:100%;height:auto;max-width:240px}
+  .mlink{font-size:12px;color:var(--muted);word-break:break-all;margin-bottom:14px}
+  .qra{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .gate{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:radial-gradient(100% 80% at 50% 0%,#efeaff,var(--bg))}
+  .gate .mcard{box-shadow:0 30px 70px -20px rgba(76,47,209,.35);text-align:left;width:min(420px,100%)}
+  .gate .mark{width:44px;height:44px;font-size:20px;border-radius:12px;margin-bottom:16px}
+  .gate p{color:var(--muted);margin:6px 0 16px;line-height:1.5}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;z-index:70;background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;font-weight:600;box-shadow:0 12px 30px rgba(20,18,37,.3);transition:all .3s var(--ease);max-width:calc(100% - 32px);pointer-events:none}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .loading{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted);padding:60px}
+  .spin{width:18px;height:18px;border-radius:50%;border:2.5px solid #e2e0ee;border-top-color:var(--brand);animation:sp .7s linear infinite}
+  @keyframes sp{to{transform:rotate(1turn)}}
+  .demo-badge{position:fixed;left:12px;bottom:12px;z-index:80;font-size:11px;font-weight:700;padding:6px 10px;border-radius:999px;background:#ffcc4d;color:#141225}
+  @media (max-width:760px){
+    .bar{padding:10px 12px;flex-wrap:wrap}.wrap{padding:16px}
+    .tabs{order:3;width:100%;margin:0}.tabs button{flex:1}
+    .hero{grid-template-columns:1fr;padding:18px}
+    .row,.opts{grid-template-columns:1fr}
+    .grid{grid-template-columns:1fr}
+    .search{min-width:0;flex:1}
+    .db{padding:14px}.dh,.df{padding:12px 14px}
+    .logo .l{display:none}
+    .kpis{grid-template-columns:1fr 1fr 1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="mcard">
+    <div class="mark">✦</div>
+    <h3>Coyot Pulse admin</h3>
+    <p id="gateMsg">Sign in with your Coyot Google account to manage quizzes and feedback polls.</p>
+    <button class="btn primary" style="width:100%;justify-content:center" id="signIn">Sign in with Google</button>
+  </div>
+</div>
+
+<header class="bar">
+  <a class="logo" href="./"><div class="mark">✦</div>Coyot <span class="l">Pulse</span></a>
+  <nav class="tabs" id="tabs"><button data-t="quizzes" class="on">⚡ Live quizzes</button><button data-t="polls">💬 Feedback</button><button data-t="settings">⚙︎ Settings</button></nav>
+  <div class="grow"></div>
+  <div class="avatar" id="me" title=""></div>
+</header>
+
+<main class="wrap">
+  <!-- QUIZZES -->
+  <section id="tab-quizzes">
+    <div class="toolbar"><h3>Live quizzes</h3><input class="search" id="qSearch" placeholder="Search quizzes…"><button class="btn primary" id="newQuiz">+ New quiz</button></div>
+    <div id="quizList"><div class="loading"><span class="spin"></span>Loading…</div></div>
+  </section>
+
+  <!-- POLLS -->
+  <section id="tab-polls" class="hidden">
+    <div class="hero">
+      <div>
+        <div class="k">Permanent link · always opens the current poll</div>
+        <h2>Set it once in Zoom, never think about it again</h2>
+        <p>Paste this into Zoom's <b>post-meeting survey</b> setting, your closing slide or the Meet chat. It opens whichever poll is marked <b>Current</b>.</p>
+        <div class="linkbox"><input id="permLink" readonly><button class="btn line sm" id="copyPerm">Copy</button><button class="btn line sm" id="qrPerm">QR code</button></div>
+      </div>
+      <div class="cur" id="curBox"></div>
+    </div>
+    <div class="toolbar"><h3>Feedback polls</h3><input class="search" id="pSearch" placeholder="Search session or client…"><button class="btn primary" id="newPoll">+ New poll</button></div>
+    <div id="pollList"><div class="loading"><span class="spin"></span>Loading…</div></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="hidden" style="max-width:720px">
+    <div class="toolbar"><h3>Settings</h3></div>
+    <div class="sect">
+      <h5>✦ Coyot AI logo</h5>
+      <div class="drop" id="cLogoDrop" tabindex="0"><div class="prev" id="cLogoPrev">✦</div><div style="flex:1"><b>Upload the Coyot AI logo</b><small>Shown on every co-branded quiz and poll. Without it, a "coyot.ai" wordmark is used.</small></div><button class="btn line sm hidden" id="cLogoRemove" type="button">Remove</button></div>
+      <input type="file" id="cLogoFile" accept="image/*" class="hidden">
+    </div>
+    <div class="sect">
+      <h5>📊 Google Sheet sync</h5>
+      <div class="f"><label>Sheet web app URL (from the sheet-sync script, ends in /exec)</label><input class="in" id="sHook" placeholder="https://script.google.com/macros/s/…/exec"></div>
+      <p class="tiny">Every feedback response and every finished quiz's leaderboard is copied into your Google Sheet. Setup steps are in the README. Leave empty to skip — everything is still stored in Firebase and exportable as CSV.</p>
+      <div style="margin-top:12px;display:flex;gap:8px"><button class="btn line sm" id="testHook">Send test row</button></div>
+    </div>
+    <div class="df" style="border:1px solid var(--line);border-radius:14px"><span class="tiny" id="modeInfo"></span><div class="grow"></div><button class="btn line" id="signOut">Sign out</button><button class="btn brand" id="saveSettings">Save settings</button></div>
+  </section>
+</main>
+
+<!-- Quiz editor -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="quizEd" aria-label="Quiz editor">
+  <div class="dh"><h3 id="qzTitle">New quiz</h3><div class="grow"></div><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+  <div class="db">
+    <div class="sect">
+      <h5>⚡ Quiz</h5>
+      <div class="f"><label>Quiz title *</label><input class="in" id="qzName" placeholder="e.g. Prompt Engineering — Quick Fire Round"></div>
+    </div>
+    <div class="sect" data-brand="qz"></div>
+    <div class="sect">
+      <h5>❓ Questions <span class="grow"></span><span class="tiny" id="qzDur" style="text-transform:none;letter-spacing:0"></span></h5>
+      <div class="qlist" id="qzList"></div>
+      <div class="addq"><button type="button" data-add="mc">+ 🔤 Multiple choice</button><button type="button" data-add="tf">+ ✅ True / False</button><button type="button" data-add="poll">+ 📊 Opinion poll (no points)</button></div>
+    </div>
+  </div>
+  <div class="df"><span class="tiny" id="qzErr" style="color:var(--bad);font-weight:600"></span><div class="grow"></div><button class="btn line" data-close>Cancel</button><button class="btn line" id="qzSave">Save</button><button class="btn brand" id="qzSaveHost">Save &amp; host ▶</button></div>
+</aside>
+
+<!-- Poll editor -->
+<aside class="drawer" id="pollEd" aria-label="Poll editor">
+  <div class="dh"><h3 id="pTitle">New poll</h3><div class="grow"></div><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+  <div class="db">
+    <div class="sect">
+      <h5>📅 Session</h5>
+      <div class="row">
+        <div class="f"><label>Session name *</label><input class="in" id="pSession" placeholder="e.g. GenAI for Healthcare Teams"></div>
+        <div class="f"><label>Session date</label><input class="in" id="pDate" type="date"></div>
+      </div>
+      <label class="switch" style="margin-top:4px"><input type="checkbox" id="pCurrent" checked><i></i><span>Make this the current poll<small>The permanent link will open this poll.</small></span></label>
+    </div>
+    <div class="sect" data-brand="poll"></div>
+    <div class="sect">
+      <h5>❓ Questions <span class="grow"></span><button class="btn line sm" type="button" id="pLoadTpl">Reset to template</button><button class="btn line sm" type="button" id="pSaveTpl">Save as template</button></h5>
+      <div class="qlist" id="pList"></div>
+      <div class="addq" id="pAdd"></div>
+    </div>
+    <div class="sect">
+      <h5>💌 Thank-you screen</h5>
+      <div class="f"><label>Extra message (optional)</label><textarea class="in" id="pThanks" placeholder="e.g. Slides and the recording will land in your inbox within 24 hours."></textarea></div>
+    </div>
+  </div>
+  <div class="df"><span class="tiny" id="pErr" style="color:var(--bad);font-weight:600"></span><div class="grow"></div><button class="btn line" data-close>Cancel</button><button class="btn brand" id="pSave">Save poll</button></div>
+</aside>
+
+<!-- Responses -->
+<aside class="drawer" id="respEd" aria-label="Responses">
+  <div class="dh"><h3 id="rTitle">Responses</h3><div class="grow"></div><button class="btn line sm" id="rCsv">⬇ CSV</button><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+  <div class="db" id="rBody"></div>
+</aside>
+
+<div class="modal" id="qrModal">
+  <div class="mcard">
+    <h3 id="qrTitle">Scan to give feedback</h3>
+    <div id="qrBox"></div>
+    <div class="mlink" id="qrLink"></div>
+    <div class="qra"><button class="btn line sm" id="qrCopy">Copy link</button><a class="btn brand sm" id="qrDl" download="qr.png">Download PNG</a><button class="btn line sm" data-close>Close</button></div>
+  </div>
+</div>
+
+<script type="module">
+import { MODE, Auth, Settings, Polls, Quizzes, Games } from './js/db.js';
+import { $, $$, esc, toast, copy, fmtDate, readImage, dominantColor, qr, postSheet, TILES, demoBadge } from './js/ui.js';
+
+demoBadge(MODE);
+const BASE = location.href.replace(/[^/]*(\?.*)?(#.*)?$/, '');
+const FEEDBACK_URL = BASE + 'feedback.html';
+const PALETTE = ['#7c5cff', '#4f7cff', '#0ea5a4', '#16a36a', '#f59e0b', '#ef4444', '#ec4899', '#141225'];
+const FTYPES = { emoji: ['😀', 'Emoji scale'], stars: ['⭐', 'Star rating'], nps: ['📈', '0–10 recommend'], choice: ['🔘', 'Single choice'], multi: ['☑️', 'Multiple choice'], yesno: ['👍', 'Yes / No'], text: ['📝', 'Long answer'], short: ['✏️', 'Short answer'] };
+const FPREVIEW = { emoji: '😣 😕 😐 🙂 🤩', stars: '★ ★ ★ ★ ★', nps: '0 · 1 · 2 … 9 · 10', yesno: '👍 Yes · 👎 No', text: 'Free-text box', short: 'One-line answer' };
+const DEFAULT_POLL_QS = [
+  { type: 'emoji', text: "Overall, how did you feel about today's session?", required: true },
+  { type: 'stars', text: 'How would you rate the trainer?', required: true },
+  { type: 'choice', text: 'How was the pace?', options: ['Too slow', 'Just right', 'Too fast'], required: true },
+  { type: 'multi', text: 'Which parts were most useful?', options: ['Concepts', 'Live demos', 'Hands-on practice', 'Q&A'], required: false },
+  { type: 'nps', text: 'How likely are you to recommend this session to a friend or colleague?', required: true },
+  { type: 'text', text: 'What should we do better next time?', required: false },
+  { type: 'short', text: 'Your name (optional)', required: false }
+];
+const uid = () => 'q' + Math.random().toString(36).slice(2, 8);
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const clone = o => JSON.parse(JSON.stringify(o));
+
+let S = {}, quizzes = [], polls = [], qd = null, pd = null, booted = false;
+
+/* ═════════ auth gate ═════════ */
+$('#signIn').onclick = () => Auth.google().catch(e => toast(e.message || 'Sign-in failed'));
+Auth.onChange(async user => {
+  if (!user || user.anonymous) { $('#gate').classList.remove('hidden'); return; }
+  if (!(await Auth.isAdmin(user))) {
+    $('#gateMsg').innerHTML = `<b>${esc(user.email)}</b> isn't an admin yet. Add this email to the <code>admins</code> collection in Firestore (see README), then reload.`;
+    $('#signIn').textContent = 'Use another account';
+    $('#signIn').onclick = async () => { await Auth.signOut(); Auth.google().catch(e => toast(e.message)); };
+    $('#gate').classList.remove('hidden'); return;
+  }
+  $('#gate').classList.add('hidden');
+  $('#me').innerHTML = user.photo ? `<img src="${esc(user.photo)}" alt="">` : esc((user.name || user.email || '?')[0].toUpperCase());
+  $('#me').title = user.email;
+  if (!booted) { booted = true; boot(); }
+});
+
+async function boot() {
+  S = await Settings.get();
+  const tab = (location.hash || '#quizzes').slice(1);
+  switchTab(['quizzes', 'polls', 'settings'].includes(tab) ? tab : 'quizzes');
+  await Promise.all([loadQuizzes(), loadPolls()]);
+}
+
+$('#tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) switchTab(b.dataset.t); };
+function switchTab(t) {
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  ['quizzes', 'polls', 'settings'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== t));
+  history.replaceState(null, '', '#' + t);
+  if (t === 'settings') renderSettings();
+}
+
+/* ═════════ shared branding block ═════════ */
+function brandBlock(host, d, label) {
+  host.innerHTML = `<h5>🏢 Branding</h5>
+    <label class="switch" style="margin-bottom:14px"><input type="checkbox" class="isClient"><i></i><span>Hosted on behalf of a client<small>Show the client's name and logo to participants.</small></span></label>
+    <div class="clientBox hidden">
+      <div class="f"><label>Client name</label><input class="in cName" placeholder="e.g. Acme Health"></div>
+      <div class="f"><label>Client logo</label>
+        <div class="drop" tabindex="0"><div class="prev">🖼</div><div style="flex:1"><b>Drop logo here or click to upload</b><small>PNG, SVG, JPG or WebP · transparent PNG/SVG looks best</small></div><button class="btn line sm hidden lRemove" type="button">Remove</button></div>
+        <input type="file" accept="image/*" class="hidden lFile">
+      </div>
+      <label class="switch"><input type="checkbox" class="coBrand"><i></i><span>Co-brand with Coyot AI<small>Off = white-label (client branding only).</small></span></label>
+    </div>
+    <div class="f" style="margin-top:14px"><label>Accent colour</label><div class="swatches"></div><div class="tiny picked" style="margin-top:6px"></div></div>`;
+  const isClient = $('.isClient', host), box = $('.clientBox', host);
+  isClient.checked = !!(d.clientName || d.logo);
+  box.classList.toggle('hidden', !isClient.checked);
+  isClient.onchange = () => box.classList.toggle('hidden', !isClient.checked);
+  $('.cName', host).value = d.clientName || '';
+  $('.coBrand', host).checked = d.showCoyot !== false;
+  const setLogo = uri => { d.logo = uri; $('.prev', host).innerHTML = uri ? `<img src="${uri}" alt="">` : '🖼'; $('.lRemove', host).classList.toggle('hidden', !uri); };
+  setLogo(d.logo || '');
+  bindDrop($('.drop', host), $('.lFile', host), async f => {
+    setLogo(await readImage(f));
+    const c = await dominantColor(d.logo);
+    if (c) { d.brandColor = c; swatches(); $('.picked', host).textContent = '✨ Accent colour picked from the logo — change it anytime.'; }
+  });
+  $('.lRemove', host).onclick = e => { e.stopPropagation(); setLogo(''); };
+  function swatches() {
+    const cur = (d.brandColor || PALETTE[0]).toLowerCase();
+    const all = PALETTE.includes(cur) ? PALETTE : [cur].concat(PALETTE);
+    const sw = $('.swatches', host);
+    sw.innerHTML = all.map(c => `<button type="button" class="sw ${c === cur ? 'on' : ''}" style="background:${esc(c)}" data-c="${esc(c)}" aria-label="${esc(c)}"></button>`).join('') +
+      `<input type="color" class="colorin" value="${esc(/^#[0-9a-f]{6}$/i.test(cur) ? cur : '#7c5cff')}" title="Custom colour"><input class="in hexin" value="${esc(cur)}">`;
+    $$('.sw', sw).forEach(b => b.onclick = () => { d.brandColor = b.dataset.c; $('.picked', host).textContent = ''; swatches(); });
+    $('.colorin', sw).oninput = e => { d.brandColor = e.target.value; $('.hexin', sw).value = e.target.value; $$('.sw', sw).forEach(b => b.classList.toggle('on', b.dataset.c === d.brandColor)); };
+    $('.hexin', sw).onchange = e => { const v = e.target.value.trim().toLowerCase(); if (/^#[0-9a-f]{6}$/.test(v)) { d.brandColor = v; swatches(); } };
+  }
+  swatches();
+  return () => {
+    const client = isClient.checked;
+    return { clientName: client ? $('.cName', host).value.trim() : '', logo: client ? (d.logo || '') : '', showCoyot: client ? $('.coBrand', host).checked : true, brandColor: d.brandColor || PALETTE[0] };
+  };
+}
+
+/* ═════════ QUIZZES ═════════ */
+async function loadQuizzes() {
+  try { quizzes = await Quizzes.list(); } catch (e) { console.error(e); toast('Could not load quizzes'); quizzes = []; }
+  renderQuizzes();
+}
+$('#qSearch').oninput = renderQuizzes;
+function renderQuizzes() {
+  const q = $('#qSearch').value.trim().toLowerCase();
+  const list = quizzes.filter(z => !q || ((z.title || '') + ' ' + (z.clientName || '')).toLowerCase().includes(q));
+  if (!quizzes.length) {
+    $('#quizList').innerHTML = `<div class="empty"><div class="big">⚡</div><h3>No quizzes yet</h3><p style="margin:6px 0 16px">Build a quiz, hit <b>Host</b>, and players join on their phones with a PIN.</p><button class="btn primary" data-new-quiz>+ Create your first quiz</button></div>`;
+    $('[data-new-quiz]').onclick = () => openQuiz(null); return;
+  }
+  if (!list.length) { $('#quizList').innerHTML = '<div class="empty">No quizzes match.</div>'; return; }
+  $('#quizList').innerHTML = '<div class="grid">' + list.map(z => {
+    const secs = (z.questions || []).reduce((a, x) => a + (x.time || 20) + 12, 0);
+    return `<article class="pcard" style="--c:${esc(z.brandColor || '#7c5cff')}" data-id="${esc(z.id)}">
+      <div class="pc-top">${z.clientName ? `<span class="pill client">🏢 ${esc(z.clientName)}</span>` : ''}${z.showCoyot === false ? '<span class="pill closed">white-label</span>' : ''}</div>
+      <h4>${esc(z.title)}</h4>
+      <div class="meta">${(z.questions || []).length} questions · ~${Math.max(1, Math.round(secs / 60))} min${z.updatedAt ? ' · edited ' + esc(fmtDate(z.updatedAt)) : ''}</div>
+      <div class="spacer"></div>
+      <div class="pc-actions">
+        <button class="btn brand sm" data-a="host">▶ Host live</button>
+        <button class="btn line sm" data-a="edit">Edit</button>
+        <button class="btn line sm" data-a="dup">Duplicate</button>
+        <button class="btn line sm danger" data-a="del">Delete</button>
+      </div></article>`;
+  }).join('') + '</div>';
+}
+$('#quizList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const z = quizzes.find(x => x.id === b.closest('.pcard').dataset.id);
+  if (b.dataset.a === 'edit') return openQuiz(z);
+  if (b.dataset.a === 'dup') return openQuiz(Object.assign(clone(z), { id: '', title: z.title + ' (copy)' }), true);
+  if (b.dataset.a === 'host') return hostQuiz(z, b);
+  if (b.dataset.a === 'del') {
+    if (!confirm(`Delete "${z.title}"? This can't be undone.`)) return;
+    try { await Quizzes.remove(z.id); quizzes = quizzes.filter(x => x !== z); renderQuizzes(); toast('Quiz deleted'); } catch (err) { toast(err.message); }
+  }
+});
+async function hostQuiz(z, btn) {
+  if (!z.questions || !z.questions.length) return toast('Add some questions first');
+  if (btn) { btn.disabled = true; btn.textContent = 'Starting…'; }
+  try { const pin = await Games.create(z, S.coyotLogo); location.href = 'host.html?pin=' + pin; }
+  catch (e) { console.error(e); toast('Could not start the game: ' + (e.message || '')); if (btn) { btn.disabled = false; btn.textContent = '▶ Host live'; } }
+}
+
+let qzBrand = null;
+$('#newQuiz').onclick = () => openQuiz(null);
+function openQuiz(z, dup) {
+  qd = z ? clone(z) : { id: '', title: '', brandColor: PALETTE[0], showCoyot: true, questions: [newQ('mc')] };
+  qd.questions.forEach(q => { q.id = q.id || uid(); });
+  $('#qzTitle').textContent = z && !dup ? 'Edit quiz' : dup ? 'Duplicate quiz' : 'New quiz';
+  $('#qzName').value = qd.title || '';
+  $('#qzErr').textContent = '';
+  qzBrand = brandBlock($('[data-brand="qz"]'), qd);
+  renderQBuilder();
+  openDrawer('#quizEd');
+  setTimeout(() => $('#qzName').focus(), 300);
+}
+function newQ(type) {
+  if (type === 'tf') return { id: uid(), type, text: '', options: ['True', 'False'], correct: [0], time: 20, points: 1000 };
+  if (type === 'poll') return { id: uid(), type, text: '', options: ['', ''], correct: [], time: 20, points: 0 };
+  return { id: uid(), type: 'mc', text: '', options: ['', '', '', ''], correct: [0], time: 20, points: 1000 };
+}
+function renderQBuilder() {
+  const qs = qd.questions;
+  $('#qzList').innerHTML = qs.map((q, i) => `
+    <div class="qi" data-i="${i}">
+      <div class="qh">
+        <span class="qn">${i + 1}</span>
+        <select class="qsel" data-k="type"><option value="mc" ${q.type === 'mc' ? 'selected' : ''}>🔤 Multiple choice</option><option value="tf" ${q.type === 'tf' ? 'selected' : ''}>✅ True / False</option><option value="poll" ${q.type === 'poll' ? 'selected' : ''}>📊 Opinion poll</option></select>
+        <select class="qsel" data-k="time" title="Time limit">${[5, 10, 15, 20, 30, 45, 60, 90, 120].map(t => `<option value="${t}" ${q.time === t ? 'selected' : ''}>⏱ ${t}s</option>`).join('')}</select>
+        ${q.type !== 'poll' ? `<select class="qsel" data-k="points" title="Points"><option value="1000" ${q.points === 1000 ? 'selected' : ''}>⭐ Standard</option><option value="2000" ${q.points === 2000 ? 'selected' : ''}>⚡ Double points</option><option value="0" ${q.points === 0 ? 'selected' : ''}>No points</option></select>` : ''}
+        <div class="grow"></div>
+        <button type="button" class="icon-btn" data-m="up" aria-label="Move up" ${i === 0 ? 'disabled style="opacity:.3"' : ''}>↑</button>
+        <button type="button" class="icon-btn" data-m="down" aria-label="Move down" ${i === qs.length - 1 ? 'disabled style="opacity:.3"' : ''}>↓</button>
+        <button type="button" class="icon-btn" data-m="dup" aria-label="Duplicate question">⧉</button>
+        <button type="button" class="icon-btn" data-m="del" aria-label="Delete question">🗑</button>
+      </div>
+      <textarea class="in" data-k="text" rows="2" style="min-height:52px" placeholder="Type your question…">${esc(q.text)}</textarea>
+      <div class="opts">${q.options.map((o, j) => `
+        <div class="optrow ${q.correct.includes(j) ? 'ok' : ''}" data-j="${j}">
+          <span class="sh" style="background:${TILES[j].c}">${TILES[j].s}</span>
+          <input class="oi" data-k="opt" value="${esc(o)}" placeholder="Answer ${j + 1}${j > 1 ? ' (optional)' : ''}" ${q.type === 'tf' ? 'readonly' : ''}>
+          ${q.type !== 'poll' ? `<button type="button" class="okbtn" data-m="ok">${q.correct.includes(j) ? '✓ Correct' : 'Correct?'}</button>` : ''}
+          ${q.type !== 'tf' && q.options.length > 2 ? `<button type="button" class="icon-btn" data-m="delopt" aria-label="Remove answer" style="width:26px;height:26px">✕</button>` : ''}
+        </div>`).join('')}</div>
+      <div class="qimgbox">
+        ${q.type !== 'tf' && q.options.length < 6 ? '<button type="button" class="btn line sm" data-m="addopt">+ Answer</button>' : ''}
+        ${q.image ? `<img src="${q.image}" alt=""><button type="button" class="btn line sm" data-m="delimg">Remove image</button>` : '<button type="button" class="btn line sm" data-m="img">🖼 Add image</button>'}
+        <span class="tiny">${q.type === 'poll' ? 'Everyone sees the vote split — no right answer.' : 'Faster correct answers earn more points.'}</span>
+      </div>
+    </div>`).join('');
+  const secs = qs.reduce((a, x) => a + (x.time || 20) + 12, 0);
+  $('#qzDur').textContent = `${qs.length} question${qs.length === 1 ? '' : 's'} · ~${Math.max(1, Math.round(secs / 60))} min live`;
+}
+$('#qzList').addEventListener('input', e => {
+  const qi = e.target.closest('.qi'); if (!qi) return;
+  const q = qd.questions[+qi.dataset.i];
+  if (e.target.dataset.k === 'text') q.text = e.target.value;
+  if (e.target.dataset.k === 'opt') q.options[+e.target.closest('.optrow').dataset.j] = e.target.value;
+});
+$('#qzList').addEventListener('change', e => {
+  const k = e.target.dataset.k; if (!['type', 'time', 'points'].includes(k)) return;
+  const i = +e.target.closest('.qi').dataset.i, q = qd.questions[i];
+  if (k === 'time') q.time = +e.target.value;
+  if (k === 'points') q.points = +e.target.value;
+  if (k === 'type') {
+    const n = newQ(e.target.value);
+    if (e.target.value === 'mc' && q.type === 'poll') n.options = q.options.slice();
+    if (e.target.value === 'poll' && q.type === 'mc') n.options = q.options.slice();
+    qd.questions[i] = Object.assign(n, { id: q.id, text: q.text, time: q.time, image: q.image });
+    renderQBuilder();
+  }
+});
+$('#qzList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-m]'); if (!b) return;
+  const i = +b.closest('.qi').dataset.i, qs = qd.questions, q = qs[i], m = b.dataset.m;
+  const j = b.closest('.optrow') ? +b.closest('.optrow').dataset.j : -1;
+  if (m === 'del') qs.splice(i, 1);
+  if (m === 'dup') qs.splice(i + 1, 0, Object.assign(clone(q), { id: uid() }));
+  if (m === 'up' && i > 0) [qs[i - 1], qs[i]] = [qs[i], qs[i - 1]];
+  if (m === 'down' && i < qs.length - 1) [qs[i + 1], qs[i]] = [qs[i], qs[i + 1]];
+  if (m === 'ok') { q.correct = q.type === 'tf' ? [j] : q.correct.includes(j) ? q.correct.filter(x => x !== j) : q.correct.concat(j).sort(); }
+  if (m === 'addopt') q.options.push('');
+  if (m === 'delopt') { q.options.splice(j, 1); q.correct = q.correct.filter(x => x !== j).map(x => x > j ? x - 1 : x); }
+  if (m === 'delimg') delete q.image;
+  if (m === 'img') {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = async () => { try { q.image = await readImage(inp.files[0], 800); renderQBuilder(); } catch (err) { toast(err.message); } };
+    inp.click(); return;
+  }
+  renderQBuilder();
+});
+$$('[data-add]').forEach(b => b.onclick = () => {
+  qd.questions.push(newQ(b.dataset.add)); renderQBuilder();
+  const t = $$('#qzList [data-k="text"]'); t[t.length - 1].focus();
+});
+
+function collectQuiz() {
+  const title = $('#qzName').value.trim();
+  if (!title) { $('#qzName').focus(); throw new Error('Give the quiz a title.'); }
+  if (!qd.questions.length) throw new Error('Add at least one question.');
+  const questions = qd.questions.map((q, i) => {
+    const keep = q.options.map((o, j) => ({ o: o.trim(), j })).filter(x => x.o);
+    if (!q.text.trim()) throw new Error(`Question ${i + 1} needs some text.`);
+    if (keep.length < 2) throw new Error(`Question ${i + 1} needs at least 2 answers.`);
+    const correct = keep.map((x, k) => q.correct.includes(x.j) ? k : -1).filter(k => k > -1);
+    if (q.type !== 'poll' && !correct.length) throw new Error(`Question ${i + 1}: mark the correct answer.`);
+    const out = { id: q.id, type: q.type, text: q.text.trim(), options: keep.map(x => x.o), correct: q.type === 'poll' ? [] : correct, time: q.time || 20, points: q.type === 'poll' ? 0 : (q.points ?? 1000) };
+    if (q.image) out.image = q.image;
+    return out;
+  });
+  const size = JSON.stringify(questions).length;
+  if (size > 850000) throw new Error('Too many/large images in this quiz — remove a few.');
+  return Object.assign({ id: qd.id, title, questions }, qzBrand());
+}
+async function saveQuiz(andHost) {
+  let data;
+  try { data = collectQuiz(); } catch (e) { $('#qzErr').textContent = e.message; return toast(e.message); }
+  const btns = [$('#qzSave'), $('#qzSaveHost')]; btns.forEach(b => b.disabled = true); $('#qzErr').textContent = '';
+  try {
+    data.id = await Quizzes.save(data);
+    toast('Quiz saved ✓');
+    if (andHost) return hostQuiz(data);
+    closeDrawers(); loadQuizzes();
+  } catch (e) { console.error(e); $('#qzErr').textContent = e.message || 'Could not save'; }
+  btns.forEach(b => b.disabled = false);
+}
+$('#qzSave').onclick = () => saveQuiz(false);
+$('#qzSaveHost').onclick = () => saveQuiz(true);
+
+/* ═════════ POLLS ═════════ */
+async function loadPolls() {
+  try { polls = await Polls.list(); } catch (e) { console.error(e); toast('Could not load polls'); polls = []; }
+  renderPolls();
+}
+$('#pSearch').oninput = renderPolls;
+const pollUrl = p => FEEDBACK_URL + '?p=' + p.id;
+function renderPolls() {
+  $('#permLink').value = FEEDBACK_URL;
+  const cur = polls.find(p => p.id === S.currentPollId) || polls.find(p => p.status === 'open');
+  $('#curBox').innerHTML = cur
+    ? `<small>Current poll</small><b>${esc(cur.sessionName)}</b><small>${esc([fmtDate(cur.sessionDate), cur.clientName].filter(Boolean).join(' · '))}${cur.status === 'closed' ? ' · ⚠ closed' : ''}</small>`
+    : '<small>Current poll</small><b>None yet</b><small>Create your first poll →</small>';
+  const q = $('#pSearch').value.trim().toLowerCase();
+  const list = polls.filter(p => !q || ((p.sessionName || '') + ' ' + (p.clientName || '')).toLowerCase().includes(q));
+  if (!polls.length) {
+    $('#pollList').innerHTML = `<div class="empty"><div class="big">💬</div><h3>No feedback polls yet</h3><p style="margin:6px 0 16px">Create one before your next session — it takes about a minute.</p><button class="btn primary" data-new-poll>+ Create first poll</button></div>`;
+    $('[data-new-poll]').onclick = () => openPoll(null); return;
+  }
+  if (!list.length) { $('#pollList').innerHTML = '<div class="empty">No polls match.</div>'; return; }
+  const curId = cur ? cur.id : '';
+  $('#pollList').innerHTML = '<div class="grid">' + list.map(p => `
+    <article class="pcard" style="--c:${esc(p.brandColor || '#7c5cff')}" data-id="${esc(p.id)}">
+      <div class="pc-top"><span class="pill ${p.status}">${p.status === 'open' ? '● Open' : 'Closed'}</span>${p.id === curId ? '<span class="pill current">★ Current</span>' : ''}${p.clientName ? `<span class="pill client">🏢 ${esc(p.clientName)}</span>` : ''}</div>
+      <h4>${esc(p.sessionName)}</h4>
+      <div class="meta">${esc(fmtDate(p.sessionDate) || 'No date')} · ${(p.questions || []).length} questions${p.showCoyot === false ? ' · white-label' : ''}</div>
+      <div class="spacer"></div>
+      <div class="pc-actions">
+        <button class="btn brand sm" data-a="resp">📈 Responses</button>
+        <button class="btn line sm" data-a="copy">🔗 Link</button>
+        <button class="btn line sm" data-a="qr">QR</button>
+        <a class="btn line sm" href="${esc(pollUrl(p))}" target="_blank" rel="noopener">Preview ↗</a>
+        <button class="btn line sm" data-a="edit">Edit</button>
+        <button class="btn line sm" data-a="dup">Duplicate</button>
+        ${p.id !== curId ? '<button class="btn line sm" data-a="cur">★ Make current</button>' : ''}
+        <button class="btn line sm" data-a="toggle">${p.status === 'open' ? 'Close' : 'Reopen'}</button>
+      </div></article>`).join('') + '</div>';
+}
+$('#pollList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const p = polls.find(x => x.id === b.closest('.pcard').dataset.id), a = b.dataset.a;
+  if (a === 'copy') return copy(pollUrl(p));
+  if (a === 'qr') return openQr(pollUrl(p), p.sessionName);
+  if (a === 'edit') return openPoll(p);
+  if (a === 'dup') return openPoll(Object.assign(clone(p), { id: '', sessionName: p.sessionName + ' (copy)', sessionDate: today(), status: 'open' }), true);
+  if (a === 'resp') return openResponses(p);
+  b.disabled = true;
+  try {
+    if (a === 'cur') { await Settings.save({ currentPollId: p.id }); S.currentPollId = p.id; toast('★ ' + p.sessionName + ' is now current'); }
+    if (a === 'toggle') { const st = p.status === 'open' ? 'closed' : 'open'; await Polls.setStatus(p.id, st); p.status = st; toast(st === 'open' ? 'Poll reopened' : 'Poll closed — no more responses'); }
+    renderPolls();
+  } catch (err) { toast(err.message || 'Something went wrong'); b.disabled = false; }
+});
+$('#copyPerm').onclick = () => copy(FEEDBACK_URL);
+$('#qrPerm').onclick = () => openQr(FEEDBACK_URL, 'Session feedback');
+
+let pBrand = null;
+$('#newPoll').onclick = () => openPoll(null);
+function openPoll(p, dup) {
+  pd = p ? clone(p) : { id: '', sessionName: '', sessionDate: today(), brandColor: PALETTE[0], showCoyot: true, thankYou: '', questions: clone(S.defaultQuestions || DEFAULT_POLL_QS) };
+  pd.questions.forEach(q => q.id = q.id || uid());
+  $('#pTitle').textContent = p && !dup ? 'Edit poll' : dup ? 'Duplicate poll' : 'New poll';
+  $('#pSession').value = pd.sessionName || '';
+  $('#pDate').value = pd.sessionDate || '';
+  $('#pCurrent').checked = !p || dup || p.id === S.currentPollId;
+  $('#pThanks').value = pd.thankYou || '';
+  $('#pErr').textContent = '';
+  pBrand = brandBlock($('[data-brand="poll"]'), pd);
+  renderPBuilder();
+  $('#pAdd').innerHTML = Object.keys(FTYPES).map(t => `<button type="button" data-t="${t}">+ ${FTYPES[t][0]} ${FTYPES[t][1]}</button>`).join('');
+  openDrawer('#pollEd');
+  setTimeout(() => $('#pSession').focus(), 300);
+}
+function renderPBuilder() {
+  $('#pList').innerHTML = pd.questions.map((q, i) => `
+    <div class="qi" data-i="${i}">
+      <div class="qh"><span class="qn">${i + 1}</span>
+        <select class="qsel" data-k="type">${Object.keys(FTYPES).map(t => `<option value="${t}" ${t === q.type ? 'selected' : ''}>${FTYPES[t][0]} ${FTYPES[t][1]}</option>`).join('')}</select>
+        <div class="grow"></div>
+        <label class="qreq"><input type="checkbox" data-k="required" ${q.required ? 'checked' : ''}> Required</label>
+        <button type="button" class="icon-btn" data-m="up" ${i === 0 ? 'disabled style="opacity:.3"' : ''} aria-label="Move up">↑</button>
+        <button type="button" class="icon-btn" data-m="down" ${i === pd.questions.length - 1 ? 'disabled style="opacity:.3"' : ''} aria-label="Move down">↓</button>
+        <button type="button" class="icon-btn" data-m="del" aria-label="Delete question">🗑</button>
+      </div>
+      <input class="in" data-k="text" value="${esc(q.text)}" placeholder="Type your question…">
+      ${q.type === 'choice' || q.type === 'multi'
+        ? `<textarea class="in" data-k="options" style="margin-top:8px" placeholder="One option per line">${esc((q.options || []).join('\n'))}</textarea>`
+        : `<div class="qprev">Participants see: ${FPREVIEW[q.type]}</div>`}
+    </div>`).join('') || '<div class="tiny">No questions yet — add one below.</div>';
+}
+$('#pList').addEventListener('input', e => {
+  const qi = e.target.closest('.qi'); if (!qi) return;
+  const q = pd.questions[+qi.dataset.i], k = e.target.dataset.k;
+  if (k === 'text') q.text = e.target.value;
+  if (k === 'options') q.options = e.target.value.split('\n');
+  if (k === 'required') q.required = e.target.checked;
+});
+$('#pList').addEventListener('change', e => {
+  if (e.target.dataset.k !== 'type') return;
+  const q = pd.questions[+e.target.closest('.qi').dataset.i];
+  q.type = e.target.value;
+  if ((q.type === 'choice' || q.type === 'multi') && !(q.options || []).filter(Boolean).length) q.options = ['Option 1', 'Option 2'];
+  renderPBuilder();
+});
+$('#pList').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return;
+  const i = +b.closest('.qi').dataset.i, qs = pd.questions;
+  if (b.dataset.m === 'del') qs.splice(i, 1);
+  if (b.dataset.m === 'up' && i > 0) [qs[i - 1], qs[i]] = [qs[i], qs[i - 1]];
+  if (b.dataset.m === 'down' && i < qs.length - 1) [qs[i + 1], qs[i]] = [qs[i], qs[i + 1]];
+  renderPBuilder();
+});
+$('#pAdd').onclick = e => {
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  const q = { id: uid(), type: b.dataset.t, text: '', required: false };
+  if (q.type === 'choice' || q.type === 'multi') q.options = ['Option 1', 'Option 2'];
+  pd.questions.push(q); renderPBuilder();
+  const t = $$('#pList [data-k="text"]'); t[t.length - 1].focus();
+};
+function cleanPollQs() {
+  if (!pd.questions.length) throw new Error('Add at least one question.');
+  return pd.questions.map((q, i) => {
+    if (!(q.text || '').trim()) throw new Error(`Question ${i + 1} needs some text.`);
+    const o = { id: q.id || uid(), type: q.type, text: q.text.trim(), required: !!q.required };
+    if (q.type === 'choice' || q.type === 'multi') {
+      o.options = (q.options || []).map(s => s.trim()).filter(Boolean);
+      if (o.options.length < 2) throw new Error(`Question ${i + 1} needs at least 2 options.`);
+    }
+    return o;
+  });
+}
+$('#pLoadTpl').onclick = () => { if (confirm('Replace these questions with your saved template?')) { pd.questions = clone(S.defaultQuestions || DEFAULT_POLL_QS).map(q => Object.assign(q, { id: uid() })); renderPBuilder(); } };
+$('#pSaveTpl').onclick = async () => {
+  try { const qs = cleanPollQs(); await Settings.save({ defaultQuestions: qs }); S.defaultQuestions = qs; toast('Saved — new polls will start with these questions'); }
+  catch (e) { $('#pErr').textContent = e.message; toast(e.message); }
+};
+$('#pSave').onclick = async () => {
+  let data;
+  try {
+    const sessionName = $('#pSession').value.trim();
+    if (!sessionName) { $('#pSession').focus(); throw new Error('Give the session a name.'); }
+    data = Object.assign({ id: pd.id, sessionName, sessionDate: $('#pDate').value, thankYou: $('#pThanks').value.trim(), questions: cleanPollQs(), status: pd.status || 'open' }, pBrand());
+  } catch (e) { $('#pErr').textContent = e.message; return toast(e.message); }
+  const btn = $('#pSave'); btn.disabled = true; $('#pErr').textContent = '';
+  try {
+    const id = await Polls.save(data);
+    if ($('#pCurrent').checked) { await Settings.save({ currentPollId: id }); S.currentPollId = id; }
+    closeDrawers(); await loadPolls();
+    if (!pd.id) { copy(FEEDBACK_URL + '?p=' + id, true); toast('Poll created ✓ — link copied'); } else toast('Poll updated ✓');
+  } catch (e) { console.error(e); $('#pErr').textContent = e.message || 'Could not save'; }
+  btn.disabled = false;
+};
+
+/* responses */
+const EMO = ['😣', '😕', '😐', '🙂', '🤩'];
+let respCsv = '';
+async function openResponses(p) {
+  $('#rTitle').textContent = p.sessionName;
+  $('#rBody').innerHTML = '<div class="loading"><span class="spin"></span>Loading responses…</div>';
+  openDrawer('#respEd');
+  let rs = [];
+  try { rs = await Polls.responses(p.id); } catch (e) { $('#rBody').innerHTML = `<div class="empty">Could not load responses: ${esc(e.message)}</div>`; return; }
+  const qs = p.questions || [];
+  const fmt = (q, v) => v === undefined || v === null ? '' : Array.isArray(v) ? v.join('; ') : q.type === 'emoji' ? v + ' ' + EMO[v - 1] : String(v);
+  respCsv = [['Submitted'].concat(qs.map(q => q.text))].concat(rs.map(r => [new Date(r.createdAt || 0).toLocaleString()].concat(qs.map(q => fmt(q, (r.answers || {})[q.id])))))
+    .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  if (!rs.length) { $('#rBody').innerHTML = `<div class="empty"><div class="big">📭</div><h3>No responses yet</h3><p>Share the link or QR code after the session.</p></div>`; return; }
+  const rated = []; let npsP = 0, npsD = 0, npsN = 0;
+  qs.forEach(q => rs.forEach(r => { const v = (r.answers || {})[q.id]; if (v === undefined) return; if (q.type === 'emoji' || q.type === 'stars') rated.push(v); if (q.type === 'nps') { npsN++; if (v >= 9) npsP++; else if (v <= 6) npsD++; } }));
+  const avg = rated.length ? (rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(1) : '–';
+  const nps = npsN ? Math.round((npsP - npsD) / npsN * 100) : '–';
+  $('#rBody').innerHTML = `<div class="kpis"><div class="kpi"><span>Responses</span><div class="bignum">${rs.length}</div></div><div class="kpi"><span>Avg rating</span><div class="bignum">${avg}<small style="font-size:14px;color:var(--faint)">/5</small></div></div><div class="kpi"><span>NPS</span><div class="bignum">${nps}</div></div></div>` +
+    qs.map(q => {
+      const vals = rs.map(r => (r.answers || {})[q.id]).filter(v => v !== undefined && v !== null && v !== '');
+      let body = '';
+      if (['emoji', 'stars', 'nps', 'choice', 'multi', 'yesno'].includes(q.type)) {
+        const keys = q.type === 'emoji' || q.type === 'stars' ? [1, 2, 3, 4, 5] : q.type === 'nps' ? [...Array(11).keys()] : q.type === 'yesno' ? ['Yes', 'No'] : q.options;
+        const counts = keys.map(k => vals.filter(v => Array.isArray(v) ? v.includes(k) : v === k).length);
+        const mx = Math.max(1, ...counts);
+        body = keys.map((k, i) => `<div class="rbar"><span>${q.type === 'emoji' ? EMO[k - 1] + ' ' + k : q.type === 'stars' ? '★'.repeat(k) : esc(k)}</span><div class="t"><i style="width:${counts[i] / mx * 100}%"></i></div><b>${counts[i]}</b></div>`).join('');
+      } else body = `<div class="texts">${vals.map(v => `<div>${esc(v)}</div>`).join('') || '<span class="tiny">No answers</span>'}</div>`;
+      return `<div class="rq"><h6>${esc(q.text)} <span class="tiny">· ${vals.length} answer${vals.length === 1 ? '' : 's'}</span></h6>${body}</div>`;
+    }).join('');
+}
+$('#rCsv').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([respCsv], { type: 'text/csv' }));
+  a.download = ($('#rTitle').textContent || 'responses').replace(/[^\w-]+/g, '-') + '.csv'; a.click();
+};
+
+/* ═════════ SETTINGS ═════════ */
+let cLogo = '';
+function renderSettings() {
+  cLogo = S.coyotLogo || ''; setCLogo(cLogo);
+  $('#sHook').value = S.sheetWebhook || '';
+  $('#modeInfo').textContent = MODE === 'demo' ? 'Demo mode — add Firebase keys in js/config.js to go live.' : 'Connected to Firebase ✓';
+}
+function setCLogo(uri) { cLogo = uri; $('#cLogoPrev').innerHTML = uri ? `<img src="${uri}" alt="">` : '✦'; $('#cLogoRemove').classList.toggle('hidden', !uri); }
+bindDrop($('#cLogoDrop'), $('#cLogoFile'), async f => setCLogo(await readImage(f)));
+$('#cLogoRemove').onclick = e => { e.stopPropagation(); setCLogo(''); };
+$('#saveSettings').onclick = async () => {
+  const hook = $('#sHook').value.trim();
+  if (hook && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(hook)) return toast('The Sheet URL should look like https://script.google.com/…/exec');
+  const b = $('#saveSettings'); b.disabled = true;
+  try { await Settings.save({ coyotLogo: cLogo, sheetWebhook: hook }); S.coyotLogo = cLogo; S.sheetWebhook = hook; toast('Settings saved ✓'); }
+  catch (e) { toast(e.message); }
+  b.disabled = false;
+};
+$('#testHook').onclick = () => {
+  const hook = $('#sHook').value.trim(); if (!hook) return toast('Paste the Sheet URL first');
+  postSheet(hook, { type: 'test', message: 'Hello from Coyot Pulse 👋', at: new Date().toISOString() });
+  toast('Test sent — check the "Sync log" tab in your Sheet');
+};
+$('#signOut').onclick = async () => { await Auth.signOut(); location.reload(); };
+
+/* ═════════ shared UI ═════════ */
+function openDrawer(sel) { $('#scrim').classList.add('show'); $(sel).classList.add('show'); }
+function closeDrawers() { $$('.drawer.show,.modal.show,.scrim.show').forEach(d => d.classList.remove('show')); }
+document.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.id === 'scrim' || e.target.id === 'qrModal') closeDrawers(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawers(); });
+let qrUrl = '';
+function openQr(url, title) {
+  qrUrl = url; $('#qrTitle').textContent = title; $('#qrLink').textContent = url;
+  qr($('#qrBox'), url);
+  setTimeout(() => { const c = $('#qrBox canvas'); if (c) $('#qrDl').href = c.toDataURL('image/png'); }, 60);
+  $('#qrModal').classList.add('show');
+}
+$('#qrCopy').onclick = () => copy(qrUrl);
+function bindDrop(d, inp, onFile) {
+  const handle = async f => { if (!f) return; try { await onFile(f); } catch (e) { toast(e.message || 'Could not read that image'); } };
+  d.onclick = e => { if (!e.target.closest('button')) inp.click(); };
+  d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } };
+  inp.onchange = () => { handle(inp.files[0]); inp.value = ''; };
+  d.ondragover = e => { e.preventDefault(); d.classList.add('over'); };
+  d.ondragleave = () => d.classList.remove('over');
+  d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); handle(e.dataTransfer.files[0]); };
+}
+</script>
+</body>
+</html>

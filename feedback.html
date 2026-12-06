@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Session feedback · Coyot Pulse</title>
+<meta name="theme-color" content="#0b0a14">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/stage.css">
+<style>
+  .prog{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;transition:opacity .3s;opacity:0}
+  .bar{width:min(180px,28vw);height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .6s var(--ease)}
+  .qmeta{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+  .qmeta .n{display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:8px;background:var(--brand);color:#fff;font-size:13px;letter-spacing:0}
+  .qmeta .opt{font-weight:600;text-transform:none;letter-spacing:0;color:var(--faint)}
+  .answer{margin-top:28px}
+  .emojis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .emo{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 4px 12px;border-radius:20px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(10px);transition:transform .25s var(--ease),background .2s,border-color .2s,opacity .25s}
+  .emo .e{font-size:clamp(30px,8vw,50px);line-height:1;transition:transform .3s var(--ease)}
+  .emo .l{font-size:12px;font-weight:600;color:var(--muted);text-align:center}
+  .emo:hover{transform:translateY(-4px);background:var(--card2)}
+  .emo:hover .e{transform:scale(1.12) rotate(-6deg)}
+  .has .emo:not(.on){opacity:.42}
+  .emo.on{background:color-mix(in oklab,var(--brand) 28%,transparent);border-color:var(--brand);transform:translateY(-4px)}
+  .emo.on .e{animation:pop .5s var(--ease)}.emo.on .l{color:#fff}
+  .stars{display:flex;gap:clamp(6px,2vw,14px)}
+  .star{flex:1 1 0;min-width:0;max-width:64px;aspect-ratio:1;display:grid;place-items:center;transition:transform .2s var(--ease)}
+  .star svg{width:100%;height:100%}
+  .star path{fill:var(--card2);stroke:var(--line);stroke-width:1;transition:fill .15s,stroke .15s}
+  .star.lit path{fill:var(--gold);stroke:var(--gold)}
+  .star:hover{transform:scale(1.12)}.star.bump{animation:pop .45s var(--ease)}
+  .starlabel{margin-top:14px;font-weight:700;font-size:18px;min-height:26px;color:var(--gold)}
+  .nps{display:grid;grid-template-columns:repeat(11,1fr);gap:6px}
+  .np{height:56px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:17px;transition:transform .2s var(--ease),background .2s;font-variant-numeric:tabular-nums}
+  .np:hover{transform:translateY(-3px);background:var(--card2)}
+  .np.on{transform:translateY(-3px) scale(1.06);color:#141225}
+  .np.on.r{background:var(--bad);border-color:var(--bad)}.np.on.a{background:var(--mid);border-color:var(--mid)}.np.on.g{background:var(--good);border-color:var(--good)}
+  .ends{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;color:var(--faint);font-weight:600}
+  .opts{display:grid;gap:10px}
+  .opt-b{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:15px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:17px;font-weight:600;backdrop-filter:blur(10px);transition:transform .2s var(--ease),background .2s,border-color .2s}
+  .opt-b:hover{background:var(--card2);transform:translateX(4px)}
+  .opt-b .k{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--muted);transition:all .2s}
+  .opt-b .t{flex:1}
+  .opt-b .ck{flex:none;width:22px;height:22px;opacity:0;transform:scale(.5);transition:all .25s var(--ease)}
+  .opt-b.on{background:color-mix(in oklab,var(--brand) 26%,transparent);border-color:var(--brand)}
+  .opt-b.on .k{background:var(--brand);border-color:var(--brand);color:#fff}
+  .opt-b.on .ck{opacity:1;transform:scale(1)}
+  .multi-hint{font-size:13px;color:var(--faint);margin-top:12px}
+  .yn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .yn .opt-b{flex-direction:column;justify-content:center;padding:26px 12px;font-size:18px;gap:8px}
+  .yn .opt-b .big{font-size:42px;line-height:1}
+  .yn .opt-b:hover{transform:translateY(-4px)}
+  .yn .opt-b.on .big{animation:pop .5s var(--ease)}
+  textarea.field{min-height:150px;line-height:1.5}
+  .count{text-align:right;font-size:12px;color:var(--faint);margin-top:6px}
+  .tick{width:96px;height:96px;margin-bottom:26px}
+  .tick circle{fill:none;stroke:var(--brand);stroke-width:4;stroke-dasharray:290;stroke-dashoffset:290;animation:draw .8s var(--ease) forwards}
+  .tick path{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .5s var(--ease) .6s forwards}
+  .tick .halo{fill:color-mix(in oklab,var(--brand) 22%,transparent);stroke:none;transform-origin:center;animation:halo 1.6s ease-out .5s both}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  @keyframes halo{from{transform:scale(.6);opacity:0}50%{opacity:1}to{transform:scale(1);opacity:1}}
+  .note{margin-top:28px;padding:16px 20px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-size:15px;line-height:1.55;max-width:48ch;white-space:pre-line}
+  @media (max-width:560px){.nps{grid-template-columns:repeat(6,1fr)}.prog .txt{display:none}.emojis{gap:6px}.emo{padding:12px 2px 10px;border-radius:16px}.emo .l{font-size:10.5px}}
+</style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><div class="grid-lines"></div></div>
+  <header class="top">
+    <div class="brands" id="brands"><span class="wordmark">coyot<b>.</b>ai</span></div>
+    <div class="prog" id="prog"><span class="txt" id="progTxt"></span><div class="bar"><i id="bar"></i></div></div>
+  </header>
+  <main id="stage" aria-live="polite"><div class="screen center"><span class="spin light"></span></div></main>
+  <footer id="foot"></footer>
+
+<script type="module">
+import { MODE, Polls, Settings } from './js/db.js';
+import { $, esc, param, toast, confetti, applyBrand, renderBrands, fmtDate, postSheet, demoBadge } from './js/ui.js';
+
+const EMOJIS = ['😣', '😕', '😐', '🙂', '🤩'];
+const EMOJI_LABELS = ['Awful', 'Not great', 'Okay', 'Good', 'Loved it'];
+const STAR_LABELS = ['Poor', 'Fair', 'Good', 'Great', 'Outstanding!'];
+const LETTERS = 'ABCDEFGHIJKL';
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
+
+let P = null, S = {}, idx = -1, answers = {}, autoTimer = null, sending = false;
+const Q = () => P.questions[idx];
+demoBadge(MODE);
+
+(async function init() {
+  try {
+    S = await Settings.get();
+    let id = param('p');
+    if (id) P = await Polls.get(id);
+    else {
+      if (S.currentPollId) P = await Polls.get(S.currentPollId);
+      if (!P) P = (await Polls.list()).find(p => p.status === 'open') || null;
+    }
+  } catch (e) { console.error(e); }
+  if (!P) { renderBrands($('#brands'), { showCoyot: true, coyotLogo: S.coyotLogo }); return message('🌙', 'No poll right now', "There's no feedback poll running at the moment."); }
+  applyBrand(P.brandColor);
+  document.title = (P.sessionName || 'Session') + ' · Feedback';
+  renderBrands($('#brands'), { logo: P.logo, clientName: P.clientName, showCoyot: P.showCoyot, coyotLogo: S.coyotLogo });
+  $('#foot').innerHTML = P.showCoyot !== false ? 'Powered by <b>Coyot AI</b>' : '';
+  if (P.status !== 'open') return message('🔒', 'This poll is closed', 'Feedback for this session is no longer being collected. Thanks for stopping by!');
+  if (store.get('pulse_fb_' + P.id)) return already();
+  go(-1);
+})();
+
+function progress() {
+  const n = P ? P.questions.length : 0;
+  const pct = idx < 0 ? 0 : idx >= n ? 100 : Math.round(idx / n * 100);
+  $('#bar').style.width = pct + '%';
+  $('#progTxt').textContent = idx >= 0 && idx < n ? (idx + 1) + ' / ' + n : '';
+  $('#prog').style.opacity = idx < 0 ? 0 : 1;
+}
+
+function show(html, rev) {
+  const stage = $('#stage');
+  stage.querySelectorAll('.screen').forEach(s => { s.classList.add('leave'); setTimeout(() => s.remove(), 300); });
+  const el = document.createElement('section');
+  el.className = 'screen' + (rev ? ' rev' : '');
+  el.innerHTML = html;
+  stage.appendChild(el);
+  return el;
+}
+
+function go(i, rev) { clearTimeout(autoTimer); idx = i; progress(); if (idx < 0) intro(); else question(Q(), rev); }
+
+function intro() {
+  const n = P.questions.length;
+  const secs = Math.max(20, P.questions.reduce((a, q) => a + (q.type === 'text' ? 20 : q.type === 'short' ? 8 : 5), 0));
+  const date = fmtDate(P.sessionDate);
+  const el = show(`<div class="stagger">
+      <div class="big-emoji wave" aria-hidden="true">👋</div>
+      <div class="eyebrow">Session feedback${date ? ' · ' + esc(date) : ''}</div>
+      <h1>How was <span class="grad">${esc(P.sessionName || "today's session")}</span>?</h1>
+      <p class="sub">${P.clientName ? 'Thanks for joining us with <b>' + esc(P.clientName) + '</b>. ' : 'Thanks for joining us! '}Your honest take shapes every session we run next.</p>
+      <div class="chips"><span class="chip">⚡ ${n} quick question${n === 1 ? '' : 's'}</span><span class="chip">⏱ ~${secs < 60 ? secs + ' sec' : Math.round(secs / 60) + ' min'}</span></div>
+      <div class="actions"><button class="btn" id="start">Let's go <span class="arr">→</span></button><span class="kbd">press <kbd>Enter ↵</kbd></span></div>
+    </div>`);
+  el.querySelector('#start').onclick = () => go(0);
+  setTimeout(() => el.querySelector('#start').focus({ preventScroll: true }), 50);
+}
+
+function question(q, rev) {
+  const n = P.questions.length, last = idx === n - 1;
+  const el = show(`
+    <div class="qmeta"><span class="n">${idx + 1}</span><span>of ${n}</span>${q.required ? '' : '<span class="opt">· optional</span>'}</div>
+    <h2>${esc(q.text)}</h2>
+    <div class="answer">${answerHtml(q)}</div>
+    <div class="actions">
+      ${idx > 0 ? '<button class="ghost" id="back" aria-label="Previous question">←</button>' : ''}
+      <button class="btn" id="next">${last ? 'Submit feedback ✨' : 'Continue <span class="arr">→</span>'}</button>
+      ${!q.required && !last ? '<button class="skip" id="skip">Skip</button>' : ''}
+      <span class="kbd">${kbdHint(q)}</span>
+    </div>`, rev);
+  wire(q, el);
+  if (el.querySelector('#back')) el.querySelector('#back').onclick = () => go(idx - 1, true);
+  if (el.querySelector('#skip')) el.querySelector('#skip').onclick = () => { delete answers[q.id]; next(true); };
+  el.querySelector('#next').onclick = () => next();
+  sync(el, q);
+  const f = el.querySelector('.field');
+  if (f && matchMedia('(hover:hover)').matches) setTimeout(() => f.focus({ preventScroll: true }), 350);
+}
+
+function kbdHint(q) {
+  if (q.type === 'emoji' || q.type === 'stars') return 'press <kbd>1</kbd>–<kbd>5</kbd>';
+  if (q.type === 'nps') return 'press <kbd>0</kbd>–<kbd>9</kbd>';
+  if (q.type === 'choice' || q.type === 'multi') return 'press <kbd>A</kbd>–<kbd>' + LETTERS[q.options.length - 1] + '</kbd>';
+  if (q.type === 'yesno') return 'press <kbd>Y</kbd> / <kbd>N</kbd>';
+  if (q.type === 'text') return '<kbd>⌘/Ctrl</kbd> + <kbd>Enter ↵</kbd>';
+  return 'press <kbd>Enter ↵</kbd>';
+}
+
+const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z" stroke-linejoin="round"/></svg>';
+const CHECK = '<svg class="ck" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+
+function answerHtml(q) {
+  const v = answers[q.id];
+  switch (q.type) {
+    case 'emoji': return `<div class="emojis" role="radiogroup">${EMOJIS.map((e, i) => `<button class="emo" data-v="${i + 1}" role="radio" aria-label="${EMOJI_LABELS[i]}"><span class="e">${e}</span><span class="l">${EMOJI_LABELS[i]}</span></button>`).join('')}</div>`;
+    case 'stars': return `<div class="stars" role="radiogroup">${[1, 2, 3, 4, 5].map(i => `<button class="star" data-v="${i}" role="radio" aria-label="${i} star${i > 1 ? 's' : ''}">${STAR_SVG}</button>`).join('')}</div><div class="starlabel"></div>`;
+    case 'nps': return `<div class="nps" role="radiogroup">${Array.from({ length: 11 }, (_, i) => `<button class="np ${i <= 6 ? 'r' : i <= 8 ? 'a' : 'g'}" data-v="${i}" role="radio">${i}</button>`).join('')}</div><div class="ends"><span>Not likely</span><span>Extremely likely</span></div>`;
+    case 'choice': case 'multi':
+      return `<div class="opts" role="${q.type === 'choice' ? 'radiogroup' : 'group'}">${q.options.map((o, i) => `<button class="opt-b" data-v="${esc(o)}" role="${q.type === 'choice' ? 'radio' : 'checkbox'}"><span class="k">${LETTERS[i]}</span><span class="t">${esc(o)}</span>${CHECK}</button>`).join('')}</div>${q.type === 'multi' ? '<div class="multi-hint">Pick as many as you like</div>' : ''}`;
+    case 'yesno': return `<div class="yn opts" role="radiogroup"><button class="opt-b" data-v="Yes" role="radio"><span class="big">👍</span><span>Yes</span></button><button class="opt-b" data-v="No" role="radio"><span class="big">👎</span><span>No</span></button></div>`;
+    case 'short': return `<input class="field" maxlength="200" placeholder="Type your answer…" value="${esc(v || '')}">`;
+    default: return `<textarea class="field" maxlength="2000" placeholder="Type your thoughts here…">${esc(v || '')}</textarea><div class="count"></div>`;
+  }
+}
+
+function wire(q, el) {
+  const auto = ['emoji', 'stars', 'nps', 'choice', 'yesno'].includes(q.type);
+  el.querySelectorAll('[data-v]').forEach(b => {
+    b.onclick = () => {
+      let v = b.dataset.v;
+      if (['emoji', 'stars', 'nps'].includes(q.type)) v = Number(v);
+      if (q.type === 'multi') {
+        const cur = new Set(answers[q.id] || []);
+        cur.has(v) ? cur.delete(v) : cur.add(v);
+        const arr = q.options.filter(o => cur.has(o));
+        if (arr.length) answers[q.id] = arr; else delete answers[q.id];
+      } else answers[q.id] = v;
+      sync(el, q, b);
+      if (auto) { clearTimeout(autoTimer); autoTimer = setTimeout(() => next(), 520); }
+    };
+  });
+  if (q.type === 'stars') el.querySelectorAll('.star').forEach((s, i) => {
+    s.onmouseenter = () => paintStars(el, i + 1);
+    s.onmouseleave = () => paintStars(el, answers[q.id] || 0);
+  });
+  const f = el.querySelector('.field');
+  if (f) f.oninput = () => { if (f.value.trim()) answers[q.id] = f.value; else delete answers[q.id]; sync(el, q); };
+}
+
+function paintStars(el, n) {
+  el.querySelectorAll('.star').forEach((s, i) => s.classList.toggle('lit', i < n));
+  el.querySelector('.starlabel').textContent = n ? STAR_LABELS[n - 1] : '';
+}
+
+function sync(el, q, clicked) {
+  const v = answers[q.id], has = v !== undefined;
+  if (q.type === 'stars') {
+    paintStars(el, v || 0);
+    if (clicked) { clicked.classList.remove('bump'); void clicked.offsetWidth; clicked.classList.add('bump'); }
+  } else {
+    el.querySelectorAll('[data-v]').forEach(b => {
+      let bv = b.dataset.v; if (typeof v === 'number') bv = Number(bv);
+      const on = Array.isArray(v) ? v.includes(bv) : v === bv;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
+    });
+    const wrap = el.querySelector('.emojis'); if (wrap) wrap.classList.toggle('has', has);
+  }
+  const c = el.querySelector('.count'), f = el.querySelector('.field');
+  if (c && f) c.textContent = f.value.length ? f.value.length + ' / 2000' : '';
+  el.querySelector('#next').disabled = q.required && !has;
+}
+
+function next(skipping) {
+  clearTimeout(autoTimer);
+  const q = Q();
+  if (!q || sending) return;
+  if (!skipping && q.required && answers[q.id] === undefined) return toast('This one needs an answer 🙏');
+  if (idx < P.questions.length - 1) go(idx + 1); else submit();
+}
+
+function answerText(q, v) {
+  if (Array.isArray(v)) return v.join(', ');
+  if (q.type === 'emoji') return v + ' · ' + EMOJI_LABELS[v - 1];
+  if (q.type === 'stars') return v + ' / 5';
+  return String(v);
+}
+function score(q, v) {
+  if (['emoji', 'stars', 'nps'].includes(q.type)) return v;
+  if (q.type === 'yesno') return v === 'Yes' ? 1 : 0;
+  return '';
+}
+
+async function submit() {
+  sending = true;
+  const btn = document.querySelector('.screen:not(.leave) #next');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Sending…'; }
+  const clean = {};
+  Object.keys(answers).forEach(k => { const v = answers[k]; clean[k] = typeof v === 'string' ? v.trim().slice(0, 2000) : v; });
+  try {
+    await Polls.submit(P.id, clean);
+    postSheet(S.sheetWebhook, {
+      type: 'feedback', pollId: P.id, sessionName: P.sessionName, sessionDate: P.sessionDate || '', clientName: P.clientName || '',
+      answers: P.questions.filter(q => clean[q.id] !== undefined).map(q => ({ question: q.text, type: q.type, answer: answerText(q, clean[q.id]), score: score(q, clean[q.id]) }))
+    });
+    store.set('pulse_fb_' + P.id, String(Date.now()));
+    idx = P.questions.length; progress(); done();
+  } catch (err) {
+    console.error(err);
+    sending = false;
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Submit feedback ✨'; }
+    toast('Could not send — please try again.');
+  }
+}
+
+function mood() {
+  let s = 0, n = 0;
+  P.questions.forEach(q => {
+    const v = answers[q.id]; if (v === undefined) return;
+    if (q.type === 'emoji' || q.type === 'stars') { s += (v - 1) / 4; n++; }
+    else if (q.type === 'nps') { s += v / 10; n++; }
+  });
+  return n ? s / n : null;
+}
+
+function done() {
+  const m = mood();
+  const [head, sub] = m === null || m >= 0.75
+    ? ['You just made our day 🎉', 'Thank you for taking a moment to share your feedback.']
+    : m >= 0.45 ? ['Thank you — noted, every word 🙌', 'Your feedback goes straight to the team who ran this session.']
+      : ['Thank you for being honest 💛', "We read every response, and we'll use yours to do better next time."];
+  show(`<div class="center stagger">
+    <svg class="tick" viewBox="0 0 100 100"><circle class="halo" cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="46" transform="rotate(-90 50 50)"/><path d="M31 51l13 13 26-27"/></svg>
+    <h1 style="font-size:clamp(30px,6vw,48px)">${head}</h1>
+    <p class="sub">${sub}</p>
+    ${P.thankYou ? `<div class="note">${esc(P.thankYou)}</div>` : ''}
+    <p class="hint" style="margin-top:22px">You can close this tab now.</p></div>`);
+  if (m === null || m >= 0.45) setTimeout(confetti, 450);
+}
+
+function already() {
+  const el = show(`<div class="center stagger"><div class="big-emoji">💜</div>
+    <h1 style="font-size:clamp(30px,6vw,46px)">You've already shared your feedback</h1>
+    <p class="sub">Thanks for helping us make ${esc(P.sessionName || 'this session')} better.</p>
+    <div class="actions"><button class="skip" id="again">Submit another response</button></div></div>`);
+  el.querySelector('#again').onclick = () => { answers = {}; go(-1); };
+}
+
+function message(icon, title, text) {
+  show(`<div class="center stagger"><div class="big-emoji">${icon}</div><h1 style="font-size:clamp(30px,6vw,46px)">${esc(title)}</h1><p class="sub">${esc(text)}</p>
+    <div class="actions"><a class="btn glass" href="./">Join a live quiz instead</a></div></div>`);
+}
+
+document.addEventListener('keydown', e => {
+  if (!P || sending || e.altKey) return;
+  const tag = e.target.tagName, inField = tag === 'INPUT' || tag === 'TEXTAREA';
+  if (idx < 0) { if (e.key === 'Enter' && $('#start')) { e.preventDefault(); go(0); } return; }
+  const q = Q(); if (!q) return;
+  if (e.key === 'Enter') {
+    if (tag === 'TEXTAREA' && !(e.metaKey || e.ctrlKey)) return;
+    if (tag === 'BUTTON' || tag === 'A') return;
+    e.preventDefault(); return next();
+  }
+  if (inField || e.metaKey || e.ctrlKey) return;
+  const k = e.key.toUpperCase();
+  let sel = null;
+  if ((q.type === 'emoji' || q.type === 'stars') && /^[1-5]$/.test(k)) sel = `[data-v="${k}"]`;
+  else if (q.type === 'nps' && /^[0-9]$/.test(k)) sel = `[data-v="${k}"]`;
+  else if ((q.type === 'choice' || q.type === 'multi') && LETTERS.indexOf(k) > -1 && LETTERS.indexOf(k) < q.options.length) {
+    const b = document.querySelectorAll('.screen:not(.leave) .opt-b')[LETTERS.indexOf(k)]; if (b) b.click(); return;
+  } else if (q.type === 'yesno' && (k === 'Y' || k === 'N')) sel = `[data-v="${k === 'Y' ? 'Yes' : 'No'}"]`;
+  if (sel) { const b = document.querySelector('.screen:not(.leave) ' + sel); if (b) b.click(); }
+});
+</script>
+</body>
+</html>

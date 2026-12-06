@@ -1,0 +1,85 @@
+rules_version = '2';
+// Coyot Pulse · Firestore security rules
+// Paste into Firebase Console → Firestore Database → Rules → Publish.
+//
+// Admins = anyone whose Google email has a document in the `admins` collection
+// (document ID = the email address, lower-case). Players sign in anonymously.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function email() { return request.auth.token.get('email', '').lower(); }
+    function isAdmin() { return signedIn() && email() != '' && exists(/databases/$(db)/documents/admins/$(email())); }
+    function game(pin) { return get(/databases/$(db)/documents/games/$(pin)).data; }
+
+    // Admin allow-list — readable only by the person it names, edited only in the console.
+    match /admins/{e} {
+      allow read: if signedIn() && email() == e;
+      allow write: if false;
+    }
+
+    // Logo, current poll, Sheet URL, default questions. Public read so the poll page works.
+    match /settings/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Feedback polls: anyone can read a poll and submit one response; only admins read responses.
+    match /polls/{pollId} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      match /responses/{rid} {
+        allow create: if get(/databases/$(db)/documents/polls/$(pollId)).data.status == 'open'
+          && request.resource.data.keys().hasOnly(['answers', 'createdAt'])
+          && request.resource.data.answers is map
+          && request.resource.data.createdAt == request.time;
+        allow read, delete: if isAdmin();
+      }
+    }
+
+    // Quiz templates contain the correct answers → admins only.
+    match /quizzes/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    // Live games. The game doc only ever holds the *current* question (answers are
+    // revealed after time is up), so players can read it freely.
+    match /games/{pin} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      match /meta/{doc} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+
+      match /players/{uid} {
+        allow read: if true;
+        allow create: if signedIn() && request.auth.uid == uid
+          && game(pin).status != 'ended'
+          && request.resource.data.keys().hasOnly(['name', 'nameKey', 'avatar', 'score', 'correct', 'streak', 'lastPoints', 'lastCorrect', 'joinedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20
+          && request.resource.data.nameKey == request.resource.data.name.lower()
+          && request.resource.data.avatar is string && request.resource.data.avatar.size() <= 8
+          && request.resource.data.score == 0 && request.resource.data.correct == 0
+          && request.resource.data.joinedAt == request.time;
+        allow update, delete: if isAdmin(); // only the host writes scores
+      }
+
+      // One answer per player per question, only while that question is open.
+      match /answers/{aid} {
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['uid', 'qIndex', 'choice', 'at'])
+          && request.resource.data.uid == request.auth.uid
+          && aid == string(request.resource.data.qIndex) + '_' + request.auth.uid
+          && request.resource.data.choice is int
+          && request.resource.data.at == request.time
+          && game(pin).status == 'question'
+          && game(pin).qIndex == request.resource.data.qIndex;
+        allow read: if isAdmin();
+      }
+    }
+  }
+}
