@@ -1,0 +1,47 @@
+{
+  "title": "AI Basics — Quick Fire Round",
+  "brandColor": "#7c5cff",
+  "showCoyot": true,
+  "questions": [
+    {
+      "id": "s1", "type": "poll", "time": 20, "points": 0,
+      "text": "Warm-up: how often do you use AI tools at work today?",
+      "options": ["Every day", "A few times a week", "Rarely", "Not yet"], "correct": []
+    },
+    {
+      "id": "s2", "type": "mc", "time": 20, "points": 1000,
+      "text": "What does “LLM” stand for?",
+      "options": ["Large Language Model", "Linear Learning Machine", "Logical Language Method", "Long-term Learning Memory"], "correct": [0]
+    },
+    {
+      "id": "s3", "type": "tf", "time": 15, "points": 1000,
+      "text": "An LLM can sometimes state wrong facts confidently — this is called a “hallucination”.",
+      "options": ["True", "False"], "correct": [0]
+    },
+    {
+      "id": "s4", "type": "mc", "time": 20, "points": 1000,
+      "text": "Which of these makes a prompt MORE likely to get a useful answer?",
+      "options": ["Keeping it as short as possible", "Giving context, the goal and the format you want", "Writing it in all capital letters", "Asking the same question five times"], "correct": [1]
+    },
+    {
+      "id": "s5", "type": "mc", "time": 20, "points": 1000,
+      "text": "What is a “token” for a language model?",
+      "options": ["A password to use the AI", "A small chunk of text the model reads and writes", "A payment for each answer", "A type of AI chip"], "correct": [1]
+    },
+    {
+      "id": "s6", "type": "tf", "time": 15, "points": 1000,
+      "text": "It is safe to paste confidential client data into any public AI chatbot.",
+      "options": ["True", "False"], "correct": [1]
+    },
+    {
+      "id": "s7", "type": "mc", "time": 25, "points": 1000,
+      "text": "What does RAG (Retrieval-Augmented Generation) do?",
+      "options": ["Trains a brand-new model from scratch", "Looks up relevant documents and gives them to the model before it answers", "Makes the model reply faster", "Translates answers into other languages"], "correct": [1]
+    },
+    {
+      "id": "s8", "type": "mc", "time": 20, "points": 2000,
+      "text": "⚡ Double points: an “AI agent” is best described as…",
+      "options": ["A chatbot that only answers FAQs", "An AI that can plan steps and use tools to complete a task", "A human who sells AI software", "An antivirus for AI"], "correct": [1]
+    }
+  ]
+}
