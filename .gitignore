@@ -1,3 +1,5 @@
-.DS_Store
 *.log
+.DS_Store
+.env
+data/
 node_modules/

@@ -1,0 +1,13 @@
+services:
+  pulse:
+    build: .
+    container_name: coyot-pulse
+    restart: unless-stopped
+    env_file: .env
+    # Only reachable from this machine — nginx in front handles HTTPS for pulse.coyot.ai
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./data:/app/data
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }

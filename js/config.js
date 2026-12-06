@@ -1,18 +1,20 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Coyot Pulse · Firebase configuration
+// Coyot Pulse · backend configuration
 //
-// Paste the config from Firebase Console → Project settings → Your apps → Web app.
-// These values are NOT secrets (every Firebase web app ships them to the browser);
-// access is protected by firestore.rules.
+// When the site is served by the Coyot Pulse server (server/server.mjs — the AIC
+// deployment), the server replaces this file with BACKEND = 'server' automatically.
+// Nothing to edit for that setup.
 //
-// While apiKey still says "YOUR_API_KEY", the app runs in DEMO MODE: everything is
-// stored in this browser only (great for trying it out — open host + player in two tabs).
+// Opened any other way (GitHub Pages, a plain static server), the app runs in
+// DEMO MODE: data stays in this browser only — handy for trying things out.
+//
+// Optional: fill FIREBASE_CONFIG and set BACKEND = 'firebase' to use Firebase instead.
 // ─────────────────────────────────────────────────────────────────────────────
+export const BACKEND = 'demo';
+
 export const FIREBASE_CONFIG = {
-  apiKey: 'YOUR_API_KEY',
-  authDomain: 'YOUR_PROJECT.firebaseapp.com',
-  projectId: 'YOUR_PROJECT',
-  storageBucket: 'YOUR_PROJECT.appspot.com',
-  messagingSenderId: '',
+  apiKey: '',
+  authDomain: '',
+  projectId: '',
   appId: ''
 };

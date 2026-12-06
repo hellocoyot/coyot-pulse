@@ -1,15 +1,18 @@
 // Coyot Pulse · data layer
-// One small API used by every page. Two interchangeable backends:
-//   • "live" → Firebase (Firestore realtime + Auth), when js/config.js is filled in
-//   • "demo" → this browser's localStorage, synced across tabs (no setup needed)
-import { FIREBASE_CONFIG } from './config.js';
+// One small API used by every page. Three interchangeable backends:
+//   • "server"   → the self-hosted Coyot Pulse server (Socket.IO + SQLite) — the AIC deployment
+//   • "firebase" → Firebase (Firestore realtime + Auth), optional
+//   • "demo"     → this browser's localStorage, synced across tabs (no setup needed)
+import { BACKEND, FIREBASE_CONFIG } from './config.js';
 
-const configured = !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && !/^YOUR/.test(FIREBASE_CONFIG.apiKey));
-export const MODE = configured ? 'live' : 'demo';
+const fbConfigured = !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
+export const MODE = BACKEND === 'server' ? 'server' : BACKEND === 'firebase' && fbConfigured ? 'live' : 'demo';
 export const TS = { __serverTime: true }; // "server timestamp" placeholder
 
 let A = null;
-const ready = (async () => { A = configured ? await firebaseAdapter(FIREBASE_CONFIG) : demoAdapter(); })();
+const ready = (async () => {
+  A = MODE === 'server' ? await serverAdapter() : MODE === 'live' ? await firebaseAdapter(FIREBASE_CONFIG) : demoAdapter();
+})();
 const ad = async () => { await ready; return A; };
 
 /* ═════════════════════════ Public API ═════════════════════════ */
@@ -17,9 +20,11 @@ const ad = async () => { await ready; return A; };
 export const Auth = {
   async onChange(cb) { (await ad()).auth.onChange(cb); },
   async google() { return (await ad()).auth.google(); },
+  async login(password) { return (await ad()).auth.login(password); }, // server mode: admin password
   async anon() { return (await ad()).auth.anon(); },
   async signOut() { return (await ad()).auth.signOut(); },
   async isAdmin(user) {
+    if (MODE === 'server') return !!(user && user.admin);
     if (!user || !user.email) return false;
     if (MODE === 'demo') return true;
     try { return !!(await (await ad()).get('admins/' + user.email.toLowerCase())); } catch (e) { return false; }
@@ -111,6 +116,71 @@ export const Games = {
 
 function pick(o, keys) { const r = {}; keys.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; }
 
+/* ═════════════════════════ Self-hosted server backend ═════════════════════════ */
+
+async function serverAdapter() {
+  await new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'socket.io/socket.io.min.js'; s.onload = res; s.onerror = () => rej(new Error('Could not reach the Pulse server'));
+    document.head.appendChild(s);
+  });
+  const LS = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { } }
+  };
+  const sock = window.io({ auth: cb => cb({ admin: LS.get('pulse_admin'), player: LS.get('pulse_player') }), transports: ['websocket', 'polling'] });
+  const subs = new Map(), listeners = new Set();
+  let me = null, n = 0;
+
+  const rpc = async (op, args) => {
+    const r = await sock.timeout(20000).emitWithAck('rpc', op, args || {});
+    if (!r.ok) throw new Error(r.error);
+    return r.data;
+  };
+  const view = u => !u ? null : u.admin
+    ? { uid: u.uid, email: 'admin', name: 'Admin', admin: true, anonymous: false }
+    : u.uid ? { uid: u.uid, admin: false, anonymous: true } : null;
+  const refresh = async () => { me = await rpc('me'); listeners.forEach(cb => cb(view(me))); return me; };
+
+  sock.on('snap', (id, data) => { const s = subs.get(id); if (s) s.cb(data); });
+  sock.on('connect', () => {
+    subs.forEach((s, id) => sock.emit('rpc', 'sub', { id, kind: s.kind, path: s.path, where: s.where }, () => { }));
+    refresh().catch(() => { });
+  });
+  const subscribe = (kind, path, cb, where) => {
+    const id = 's' + (++n);
+    subs.set(id, { kind, path, cb, where: where || null });
+    if (sock.connected) sock.emit('rpc', 'sub', { id, kind, path, where: where || null }, r => { if (r && !r.ok) console.error(r.error); });
+    return () => { subs.delete(id); sock.emit('rpc', 'unsub', { id }, () => { }); };
+  };
+
+  return {
+    get: p => rpc('get', { path: p }),
+    set: (p, d, o) => rpc('set', { path: p, data: d, merge: !!(o && o.merge) }),
+    update: (p, d) => rpc('update', { path: p, data: d }),
+    create: (p, d) => rpc('create', { path: p, data: d }),
+    add: (c, d) => rpc('add', { path: c, data: d }),
+    del: p => rpc('del', { path: p }),
+    list: (c, o = {}) => rpc('list', { path: c, where: o.where, orderBy: o.orderBy }),
+    onDoc: (p, cb) => subscribe('doc', p, cb),
+    onColl: (c, cb, o = {}) => subscribe('coll', c, cb, o.where),
+    batch: list => rpc('batch', { ops: list }),
+    auth: {
+      onChange: cb => { listeners.add(cb); if (me) cb(view(me)); },
+      google: async () => { throw new Error('Use the admin password to sign in'); },
+      login: async password => { const r = await rpc('login', { password }); LS.set('pulse_admin', r.token); return view(await refresh()); },
+      anon: async () => {
+        const r = await rpc('anon');
+        if (r.token) LS.set('pulse_player', r.token);
+        await refresh();
+        return { uid: r.uid, anonymous: true };
+      },
+      signOut: async () => { LS.del('pulse_admin'); await rpc('logout'); await refresh(); }
+    }
+  };
+}
+
 /* ═════════════════════════ Firebase backend ═════════════════════════ */
 
 async function firebaseAdapter(cfg) {
@@ -163,6 +233,7 @@ async function firebaseAdapter(cfg) {
       onChange: cb => au.onAuthStateChanged(auth, u => cb(toUser(u))),
       google: async () => toUser((await au.signInWithPopup(auth, new au.GoogleAuthProvider())).user),
       anon: async () => toUser(auth.currentUser || (await au.signInAnonymously(auth)).user),
+      login: async () => { throw new Error('Use Google sign-in'); },
       signOut: () => au.signOut(auth)
     }
   };
@@ -211,6 +282,7 @@ function demoAdapter() {
     auth: {
       onChange: cb => setTimeout(() => cb({ uid: player || 'demo-admin', email: 'admin@demo', name: 'Demo admin', anonymous: false })),
       google: async () => ({ uid: 'demo-admin', email: 'admin@demo', name: 'Demo admin' }),
+      login: async () => ({ uid: 'demo-admin', email: 'admin@demo', name: 'Demo admin' }),
       anon: async () => {
         if (!player) { player = 'u' + rid(); try { sessionStorage.setItem('pulse-demo-uid', player); } catch (e) { } }
         return { uid: player, anonymous: true };

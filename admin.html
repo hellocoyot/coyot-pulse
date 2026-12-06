@@ -177,6 +177,7 @@
     <div class="mark">✦</div>
     <h3>Coyot Pulse admin</h3>
     <p id="gateMsg">Sign in with your Coyot Google account to manage quizzes and feedback polls.</p>
+    <form id="pwForm" class="hidden" style="margin-bottom:10px"><input class="in" id="gatePw" type="password" placeholder="Admin password" autocomplete="current-password"></form>
     <button class="btn primary" style="width:100%;justify-content:center" id="signIn">Sign in with Google</button>
   </div>
 </div>
@@ -314,9 +315,22 @@ const clone = o => JSON.parse(JSON.stringify(o));
 let S = {}, quizzes = [], polls = [], qd = null, pd = null, booted = false;
 
 /* ═════════ auth gate ═════════ */
-$('#signIn').onclick = () => Auth.google().catch(e => toast(e.message || 'Sign-in failed'));
+if (MODE === 'server') {
+  $('#gateMsg').textContent = 'Enter the admin password to manage quizzes and feedback polls.';
+  $('#pwForm').classList.remove('hidden');
+  $('#signIn').textContent = 'Sign in';
+  const go = async () => {
+    const pw = $('#gatePw').value; if (!pw) return $('#gatePw').focus();
+    $('#signIn').disabled = true;
+    try { await Auth.login(pw); } catch (e) { toast(e.message || 'Sign-in failed'); $('#gatePw').select(); }
+    $('#signIn').disabled = false;
+  };
+  $('#signIn').onclick = go;
+  $('#pwForm').onsubmit = e => { e.preventDefault(); go(); };
+  setTimeout(() => $('#gatePw').focus(), 100);
+} else $('#signIn').onclick = () => Auth.google().catch(e => toast(e.message || 'Sign-in failed'));
 Auth.onChange(async user => {
-  if (!user || user.anonymous) { $('#gate').classList.remove('hidden'); return; }
+  if (!user || user.anonymous) { $('#gate').classList.remove('hidden'); $('#me').innerHTML = ''; return; }
   if (!(await Auth.isAdmin(user))) {
     $('#gateMsg').innerHTML = `<b>${esc(user.email)}</b> isn't an admin yet. Add this email to the <code>admins</code> collection in Firestore (see README), then reload.`;
     $('#signIn').textContent = 'Use another account';
@@ -756,7 +770,7 @@ let cLogo = '';
 function renderSettings() {
   cLogo = S.coyotLogo || ''; setCLogo(cLogo);
   $('#sHook').value = S.sheetWebhook || '';
-  $('#modeInfo').textContent = MODE === 'demo' ? 'Demo mode — add Firebase keys in js/config.js to go live.' : 'Connected to Firebase ✓';
+  $('#modeInfo').textContent = MODE === 'server' ? 'Connected to the Coyot Pulse server ✓' : MODE === 'demo' ? 'Demo mode — data stays in this browser.' : 'Connected to Firebase ✓';
 }
 function setCLogo(uri) { cLogo = uri; $('#cLogoPrev').innerHTML = uri ? `<img src="${uri}" alt="">` : '✦'; $('#cLogoRemove').classList.toggle('hidden', !uri); }
 bindDrop($('#cLogoDrop'), $('#cLogoFile'), async f => setCLogo(await readImage(f)));

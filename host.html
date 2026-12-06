@@ -104,14 +104,17 @@ Auth.onChange(async user => {
   if (!(await Auth.isAdmin(user))) {
     controls('');
     const el = show(`<div class="gate center stagger"><div class="big-emoji">🔐</div><h2>Host sign-in</h2><p class="sub">Only Coyot admins can run a live quiz.</p><div class="actions"><button class="btn" id="si">Sign in with Google</button></div></div>`, 'gate');
-    el.querySelector('#si').onclick = () => Auth.google().catch(e => toast(e.message));
+    if (MODE === 'server') { el.querySelector('#si').textContent = 'Sign in on the admin page'; el.querySelector('#si').onclick = () => { location.href = 'admin.html'; }; }
+    else el.querySelector('#si').onclick = () => Auth.google().catch(e => toast(e.message));
     return;
   }
   start();
 });
 
+let starting = false;
 async function start() {
-  if (G) return;
+  if (G || starting) return;
+  starting = true;
   G = await Games.get(pin);
   if (!G) return show(`<div class="center"><div class="big-emoji">🤷</div><h2>Game not found</h2><div class="actions"><a class="btn" href="admin.html">Back to admin</a></div></div>`, 'nf');
   [quiz, brand, settings] = await Promise.all([Quizzes.get(G.quizId), Games.brand(pin), Settings.get()]);
