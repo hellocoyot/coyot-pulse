@@ -19,13 +19,20 @@ mkdir -p "$TMP/app"
 git archive HEAD | tar -x -C "$TMP/app" -f -
 ( cd "$TMP/app" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --silent )
 COPYFILE_DISABLE=1 tar --no-xattrs -czf "$TMP/release.tgz" -C "$TMP/app" .
-echo "  release size: $(du -h "$TMP/release.tgz" | cut -f1)"
+SUM=$(shasum -a 256 "$TMP/release.tgz" | cut -d' ' -f1)
+echo "  release size: $(du -h "$TMP/release.tgz" | cut -f1)  sha256: $SUM"
 
-echo "→ uploading (small verified chunks — this network drops large SSH transfers)"
-python3 deploy/ssh-upload.py "$TMP/release.tgz" "/tmp/coyot-pulse-$REV.tgz" "${SSH[@]}"
-python3 deploy/ssh-upload.py deploy/pulse.aic.nginx.conf "/tmp/coyot-pulse-$REV.nginx.conf" "${SSH[@]}"
-python3 deploy/ssh-upload.py deploy/remote-install.sh "/tmp/coyot-pulse-$REV.install.sh" "${SSH[@]}"
+# The AIC network drops SSH connections carrying uploads, so the server downloads the
+# release from this (public) repo's GitHub Releases and verifies its SHA-256 instead.
+TAG="deploy-${REV:0:12}"
+ASSET="coyot-pulse-$REV.tgz"
+cp "$TMP/release.tgz" "$TMP/$ASSET"
+echo "→ publishing release asset $TAG"
+gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" "$TMP/$ASSET" --target "$REV" --prerelease \
+  --title "Deploy build ${REV:0:12}" --notes "Built release for the AIC server (code + production node_modules). sha256: $SUM"
+URL="https://github.com/hellocoyot/coyot-pulse/releases/download/$TAG/$ASSET"
 
-echo "→ installing on the server"
-"${SSH[@]}" "bash /tmp/coyot-pulse-$REV.install.sh $REV"
+echo "→ server downloads, verifies and installs"
+A="/tmp/coyot-pulse-$REV.tgz"
+"${SSH[@]}" "set -e; curl -fsSL --retry 3 -o $A '$URL'; echo '$SUM  $A' | sha256sum -c --quiet; tar -xzf $A -O ./deploy/pulse.aic.nginx.conf > /tmp/coyot-pulse-$REV.nginx.conf; tar -xzf $A -O ./deploy/remote-install.sh > /tmp/coyot-pulse-$REV.install.sh; bash /tmp/coyot-pulse-$REV.install.sh $REV"
 echo "✓ deployed $REV"
