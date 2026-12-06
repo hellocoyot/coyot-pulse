@@ -98,7 +98,33 @@ function show(html, key) {
   stage.querySelectorAll('.screen').forEach(s => { s.classList.add('leave'); setTimeout(() => s.remove(), 300); });
   const el = document.createElement('section'); el.className = 'screen'; el.innerHTML = html; stage.appendChild(el); return el;
 }
-function controls(html) { $('#ctl').innerHTML = html; }
+// Auto-advance: reveal → leaderboard → next question without clicking (toggle on the host bar).
+let auto = (() => { try { return localStorage.getItem('pulse_auto') !== '0'; } catch (e) { return true; } })();
+let autoT = 0, autoTick = 0;
+function controls(html) {
+  clearTimeout(autoT); clearInterval(autoTick); pendingAuto = 0;
+  $('#ctl').innerHTML = `<button class="btn glass" id="autoBtn" title="Move on automatically after each question">${auto ? '⏵ Auto: on' : '⏸ Auto: off'}</button>` + html;
+  $('#autoBtn').onclick = () => {
+    auto = !auto; try { localStorage.setItem('pulse_auto', auto ? '1' : '0'); } catch (e) { }
+    $('#autoBtn').textContent = auto ? '⏵ Auto: on' : '⏸ Auto: off';
+    if (auto && pendingAuto) arm(pendingAuto); else { clearTimeout(autoT); clearInterval(autoTick); restoreLabel(); }
+  };
+}
+let pendingAuto = 0, nextLabel = '';
+function restoreLabel() { const b = $('#nextBtn'); if (b && nextLabel) b.textContent = nextLabel; }
+// Clicks #nextBtn after `secs`, showing a countdown on the button.
+function arm(secs) {
+  pendingAuto = secs;
+  const b = $('#nextBtn'); if (!b) return;
+  nextLabel = nextLabel || b.textContent;
+  if (!auto) return;
+  let left = secs;
+  const paint = () => { b.textContent = `${nextLabel} (${left})`; };
+  paint();
+  clearInterval(autoTick); clearTimeout(autoT);
+  autoTick = setInterval(() => { left--; if (left > 0) paint(); }, 1000);
+  autoT = setTimeout(() => { clearInterval(autoTick); pendingAuto = 0; b.click(); }, secs * 1000);
+}
 
 Auth.onChange(async user => {
   if (!(await Auth.isAdmin(user))) {
@@ -264,6 +290,7 @@ function revealScreen() {
   const last = G.qIndex >= G.total - 1;
   controls(`<button class="btn" id="nextBtn">${last ? 'Final results 🏆' : 'Leaderboard →'}</button>`);
   $('#nextBtn').onclick = () => last ? endGame() : Games.update(pin, { status: 'leaderboard' });
+  nextLabel = ''; arm(last ? 5 : 6);
   const el = show(`<div class="qtop"><span class="qno">Question ${G.qIndex + 1} / ${G.total}</span><span class="qno">${(n => n + (n === 1 ? ' answer' : ' answers'))(r.counts.reduce((a, b) => a + b, 0))}</span></div>
     <div class="qbig">${esc(c.text)}</div>
     <div class="tiles htiles">${c.options.map((o, i) => {
@@ -278,6 +305,7 @@ function leaderboard() {
   const top = players.slice(0, 5);
   controls(`<button class="btn" id="nextBtn">Next question →</button>`);
   $('#nextBtn').onclick = () => startQuestion(G.qIndex + 1);
+  nextLabel = ''; arm(5);
   show(`<div class="title-c"><div class="eyebrow">After question ${G.qIndex + 1} of ${G.total}</div><h1 style="font-size:clamp(34px,5vw,56px)">Leaderboard</h1></div>
     <div class="lb">${top.map((p, i) => {
       const moved = prevRanks[p.id] ? prevRanks[p.id] - (i + 1) : 0;
