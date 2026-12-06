@@ -129,7 +129,8 @@ async function serverAdapter() {
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } },
     del(k) { try { localStorage.removeItem(k); } catch (e) { } }
   };
-  const sock = window.io({ auth: cb => cb({ admin: LS.get('pulse_admin'), player: LS.get('pulse_player') }), transports: ['websocket', 'polling'] });
+  // Starts with plain HTTPS requests, then upgrades to WebSocket when the network/proxy allows it.
+  const sock = window.io({ auth: cb => cb({ admin: LS.get('pulse_admin'), player: LS.get('pulse_player') }) });
   const subs = new Map(), listeners = new Set();
   let me = null, n = 0;
 
