@@ -8,13 +8,15 @@ const URL = process.env.URL || 'http://localhost:8080';
 const N = Number(process.env.PLAYERS) || 300;
 const QN = Number(process.env.QUESTIONS) || 5;
 const PW = process.env.ADMIN_PASSWORD;
+const SPREAD = Number(process.env.JOIN_SPREAD_MS) || 3000;            // players join over this many ms
+const TRANSPORTS = (process.env.TRANSPORTS || 'websocket').split(','); // 'polling,websocket' = what browsers do
 if (!PW) { console.error('Set ADMIN_PASSWORD'); process.exit(1); }
 
 const TS = { __serverTime: true };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const pct = (arr, p) => { const a = arr.slice().sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 0; };
 const connect = auth => new Promise((res, rej) => {
-  const s = io(URL, { auth, transports: ['websocket'], reconnection: false, timeout: 20000 });
+  const s = io(URL, { auth, transports: TRANSPORTS, reconnection: false, timeout: 20000 });
   s.once('connect', () => res(s)); s.once('connect_error', rej);
 });
 const rpc = async (s, op, args) => { const r = await s.timeout(30000).emitWithAck('rpc', op, args); if (!r.ok) throw new Error(op + ': ' + r.error); return r.data; };
@@ -37,7 +39,7 @@ console.log(`Game ${pin} created. Connecting ${N} players…`);
 const players = [];
 const t0 = Date.now();
 await Promise.all(Array.from({ length: N }, async (_, i) => {
-  await sleep(Math.random() * 3000); // people don't all tap "join" in the same millisecond
+  await sleep(Math.random() * SPREAD); // people don't all tap "join" in the same millisecond
   const start = Date.now();
   try {
     let s = await connect({});
