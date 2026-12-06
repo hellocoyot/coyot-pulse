@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 REV=$(git rev-parse HEAD)
 SERVER=${PULSE_SSH_TARGET:-root@148.113.6.25}
 PORT=${PULSE_SSH_PORT:-20184}
-SSH=(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o "ControlPath=${PULSE_SSH_SOCKET:-/tmp/coyot-pulse-ssh}" -p "$PORT")
+SSH=(ssh -n -o BatchMode=yes -o StrictHostKeyChecking=yes -o "ControlPath=${PULSE_SSH_SOCKET:-/tmp/coyot-pulse-ssh}" -p "$PORT")
 [[ -n "${PULSE_KNOWN_HOSTS:-}" ]] && SSH+=(-o "UserKnownHostsFile=$PULSE_KNOWN_HOSTS")
 SSH+=("$SERVER")
 
@@ -19,14 +19,13 @@ mkdir -p "$TMP/app"
 git archive HEAD | tar -x -C "$TMP/app" -f -
 ( cd "$TMP/app" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --silent )
 COPYFILE_DISABLE=1 tar --no-xattrs -czf "$TMP/release.tgz" -C "$TMP/app" .
-LOCAL_SUM=$(shasum -a 256 "$TMP/release.tgz" | cut -d' ' -f1)
+echo "  release size: $(du -h "$TMP/release.tgz" | cut -f1)"
 
-echo "→ uploading"
-"${SSH[@]}" "cat > /tmp/coyot-pulse-$REV.tgz" < "$TMP/release.tgz"
-"${SSH[@]}" "cat > /tmp/coyot-pulse-$REV.nginx.conf" < deploy/pulse.aic.nginx.conf
-"${SSH[@]}" "cat > /tmp/coyot-pulse-$REV.install.sh" < deploy/remote-install.sh
-REMOTE_SUM=$("${SSH[@]}" "sha256sum /tmp/coyot-pulse-$REV.tgz" | cut -d' ' -f1)
-[[ "$LOCAL_SUM" == "$REMOTE_SUM" ]] || { echo "✖ upload checksum mismatch" >&2; exit 1; }
+echo "→ uploading (small verified chunks — this network drops large SSH transfers)"
+python3 deploy/ssh-upload.py "$TMP/release.tgz" "/tmp/coyot-pulse-$REV.tgz" "${SSH[@]}"
+python3 deploy/ssh-upload.py deploy/pulse.aic.nginx.conf "/tmp/coyot-pulse-$REV.nginx.conf" "${SSH[@]}"
+python3 deploy/ssh-upload.py deploy/remote-install.sh "/tmp/coyot-pulse-$REV.install.sh" "${SSH[@]}"
 
 echo "→ installing on the server"
 "${SSH[@]}" "bash /tmp/coyot-pulse-$REV.install.sh $REV"
+echo "✓ deployed $REV"
