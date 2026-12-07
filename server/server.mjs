@@ -77,6 +77,7 @@ function allowed(user, op, p, data) { // op: read | list | create | update | del
   switch (s[0]) {
     case 'settings': return read || admin;
     case 'quizzes': return admin;
+    case 'results': return admin;
     case 'polls':
       if (s.length <= 2) return read || admin;
       if (s[2] === 'responses' && op === 'create') {

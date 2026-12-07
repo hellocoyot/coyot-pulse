@@ -20,6 +20,9 @@
   .lobby{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:28px;align-items:start}
   .joinbox{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px;backdrop-filter:blur(12px);text-align:center}
   .joinbox .url{font-size:clamp(18px,2.2vw,26px);font-weight:800;letter-spacing:-.02em}
+  .joinlink{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 6px 6px 14px;border-radius:999px;background:rgba(0,0,0,.25);border:1px solid var(--line);font-weight:700;font-size:14px;text-align:left}
+  .joinlink span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .joinlink .btn{height:36px;padding:0 14px;font-size:13px}
   .joinbox .lbl{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
   .bigpin{font-size:clamp(56px,7vw,96px);font-weight:800;letter-spacing:.12em;line-height:1;margin:6px 0 16px;font-variant-numeric:tabular-nums}
   .qrw{background:#fff;border-radius:18px;padding:12px;display:inline-block}
@@ -83,8 +86,8 @@
   <main id="stage"><div class="screen center"><span class="spin light"></span></div></main>
 
 <script type="module">
-import { MODE, Auth, Games, Quizzes, Settings, TS } from './js/db.js';
-import { $, esc, param, toast, confetti, applyBrand, renderBrands, TILES, qr, postSheet, demoBadge } from './js/ui.js';
+import { MODE, Auth, Games, Quizzes, Settings, Results, TS } from './js/db.js';
+import { $, esc, param, toast, confetti, applyBrand, renderBrands, TILES, qr, postSheet, demoBadge, copy } from './js/ui.js';
 
 demoBadge(MODE);
 const pin = param('pin');
@@ -179,12 +182,15 @@ function lobby() {
         <div class="lbl" style="margin-top:16px">Game PIN</div><div class="bigpin">${esc(pin)}</div>
         <div class="qrw" id="qrw"></div>
         <div class="hint">Scan to join instantly</div>
+        <div class="lbl" style="margin-top:18px">Or share this link in the chat</div>
+        <div class="joinlink"><span>${esc(joinPretty + '/?pin=' + pin)}</span><button class="btn glass" id="copyJoin">Copy link</button></div>
       </div>
       <div>
         <div class="phead"><div><div class="eyebrow">${esc(brand.title || 'Live quiz')}</div><div class="count"><span id="pcount">${players.length}</span> <span id="plabel" style="font-size:.45em;color:var(--muted)">${players.length === 1 ? 'player' : 'players'}</span></div></div></div>
         <div class="pgrid" id="pgrid">${pl || waitingHtml()}</div>
       </div></div>`, 'lobby');
   qr(el.querySelector('#qrw'), joinBase + '?pin=' + pin, 220);
+  el.querySelector('#copyJoin').onclick = () => copy(joinBase + '?pin=' + pin);
   el.querySelector('#pgrid').onclick = e => {
     const p = e.target.closest('[data-uid]'); if (!p) return;
     if (confirm('Remove ' + p.textContent.trim() + ' from the game?')) Games.kick(pin, p.dataset.uid);
@@ -319,6 +325,23 @@ async function endGame() {
   try {
     const list = (await Games.players(pin)).sort((a, b) => (b.score || 0) - (a.score || 0) || (a.joinedAt || 0) - (b.joinedAt || 0));
     await Games.update(pin, { status: 'ended', top: list.slice(0, 10).map(p => ({ name: p.name, avatar: p.avatar, score: p.score || 0 })) });
+    // Save a permanent record of this game for Admin → Quiz → Results.
+    try {
+      const played = Math.min(G.total, (G.qIndex ?? -1) + 1);
+      const questions = [];
+      for (let i = 0; i < played; i++) {
+        const q = quiz.questions[i], ans = await Games.answers(pin, i);
+        const counts = q.options.map((_, j) => ans.filter(a => a.choice === j).length);
+        const correct = q.type === 'poll' ? [] : (q.correct || []);
+        questions.push({ text: q.text, type: q.type || 'mc', options: q.options, correct, counts, answered: ans.length,
+          right: ans.filter(a => correct.includes(a.choice)).length });
+      }
+      await Results.save(pin + '-' + Date.now().toString(36), {
+        quizId: G.quizId, pin, title: brand.title || quiz.title, clientName: brand.clientName || '', totalQuestions: G.total, played,
+        players: list.map((p, i) => ({ rank: i + 1, name: p.name, avatar: p.avatar, score: p.score || 0, correct: p.correct || 0 })),
+        questions
+      });
+    } catch (e) { console.error('Could not save results', e); toast('Results could not be saved — download the CSV'); }
     postSheet(settings.sheetWebhook, {
       type: 'quiz', pin, title: brand.title, clientName: brand.clientName || '', date: new Date().toISOString().slice(0, 10), totalQuestions: G.total,
       players: list.map((p, i) => ({ rank: i + 1, name: p.name, score: p.score || 0, correct: p.correct || 0 }))

@@ -114,6 +114,13 @@ export const Games = {
   }
 };
 
+// Final results of finished live games (kept permanently; live game data is cleaned up after 3 days).
+export const Results = {
+  async save(id, data) { return (await ad()).set('results/' + id, Object.assign({}, data, { endedAt: TS })); },
+  async forQuiz(quizId) { return (await ad()).list('results', { where: ['quizId', '==', quizId], orderBy: ['endedAt', 'desc'] }); },
+  async remove(id) { return (await ad()).del('results/' + id); }
+};
+
 function pick(o, keys) { const r = {}; keys.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; }
 
 /* ═════════════════════════ Self-hosted server backend ═════════════════════════ */

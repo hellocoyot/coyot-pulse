@@ -137,6 +137,20 @@
   .texts div{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.45}
   .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
   .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}.kpi span{display:block;font-size:12px;color:var(--muted);font-weight:700}
+  /* quiz results */
+  .game{border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:12px;overflow:hidden}
+  .game>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;flex-wrap:wrap}
+  .game>summary::-webkit-details-marker{display:none}
+  .game>summary b{font-size:14.5px}
+  .game[open]>summary{border-bottom:1px solid var(--line);background:var(--soft)}
+  .gbody{padding:14px 16px}
+  .lbt{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px}
+  .lbt th,.lbt td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+  .lbt th{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .lbt td.n{text-align:right;font-variant-numeric:tabular-nums}
+  .qrow{margin:10px 0 14px}
+  .qrow .qt{font-weight:700;font-size:13.5px;margin-bottom:6px}
+  .qrow .rbar span.ok{color:var(--good);font-weight:700}
   /* modal + gate */
   .modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(20,18,37,.45);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s}
   .modal.show{opacity:1;pointer-events:auto}
@@ -280,6 +294,12 @@
   <div class="db" id="rBody"></div>
 </aside>
 
+<!-- Quiz results -->
+<aside class="drawer" id="resEd" aria-label="Quiz results">
+  <div class="dh"><h3 id="resTitle">Results</h3><div class="grow"></div><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+  <div class="db" id="resBody"></div>
+</aside>
+
 <div class="modal" id="qrModal">
   <div class="mcard">
     <h3 id="qrTitle">Scan to give feedback</h3>
@@ -290,7 +310,7 @@
 </div>
 
 <script type="module">
-import { MODE, Auth, Settings, Polls, Quizzes, Games } from './js/db.js';
+import { MODE, Auth, Settings, Polls, Quizzes, Games, Results } from './js/db.js';
 import { $, $$, esc, toast, copy, fmtDate, readImage, dominantColor, qr, postSheet, TILES, demoBadge } from './js/ui.js';
 
 demoBadge(MODE);
@@ -427,6 +447,7 @@ function renderQuizzes() {
         <button class="btn brand sm" data-a="host">▶ Host live</button>
         <button class="btn line sm" data-a="edit">Edit</button>
         <button class="btn line sm" data-a="dup">Duplicate</button>
+        <button class="btn line sm" data-a="results">📊 Results</button>
         <button class="btn line sm danger" data-a="del">Delete</button>
       </div></article>`;
   }).join('') + '</div>';
@@ -437,6 +458,7 @@ $('#quizList').addEventListener('click', async e => {
   if (b.dataset.a === 'edit') return openQuiz(z);
   if (b.dataset.a === 'dup') return openQuiz(Object.assign(clone(z), { id: '', title: z.title + ' (copy)' }), true);
   if (b.dataset.a === 'host') return hostQuiz(z, b);
+  if (b.dataset.a === 'results') return openResults(z);
   if (b.dataset.a === 'del') {
     if (!confirm(`Delete "${z.title}"? This can't be undone.`)) return;
     try { await Quizzes.remove(z.id); quizzes = quizzes.filter(x => x !== z); renderQuizzes(); toast('Quiz deleted'); } catch (err) { toast(err.message); }
@@ -574,6 +596,57 @@ async function saveQuiz(andHost) {
 }
 $('#qzSave').onclick = () => saveQuiz(false);
 $('#qzSaveHost').onclick = () => saveQuiz(true);
+
+/* ═════════ QUIZ RESULTS (past games) ═════════ */
+let resCache = [];
+async function openResults(z) {
+  $('#resTitle').textContent = '📊 ' + z.title;
+  $('#resBody').innerHTML = '<div class="loading"><span class="spin"></span>Loading results…</div>';
+  openDrawer('#resEd');
+  try { resCache = await Results.forQuiz(z.id); } catch (e) { $('#resBody').innerHTML = `<div class="empty">Could not load results: ${esc(e.message)}</div>`; return; }
+  if (!resCache.length) { $('#resBody').innerHTML = '<div class="empty"><div class="big">🏁</div><h3>No finished games yet</h3><p>Results appear here after you host this quiz and it reaches the podium.</p></div>'; return; }
+  const medal = r => ['🥇', '🥈', '🥉'][r - 1] || r;
+  $('#resBody').innerHTML = resCache.map((g, gi) => {
+    const when = g.endedAt ? new Date(g.endedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    const win = g.players[0];
+    const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+    return `<details class="game" ${gi === 0 ? 'open' : ''}>
+      <summary><b>${esc(when)}</b><span class="pill client" style="${g.clientName ? '' : 'display:none'}">🏢 ${esc(g.clientName)}</span>
+        <span class="tiny">${g.players.length} player${g.players.length === 1 ? "" : "s"} · ${g.played}/${g.totalQuestions} questions${win ? ` · winner ${esc(win.avatar || '')} ${esc(win.name)}` : ''}</span>
+        <span class="grow"></span><button class="btn line sm" data-csv="${gi}" type="button">⬇ CSV</button></summary>
+      <div class="gbody">
+        <h5 style="font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px">Leaderboard</h5>
+        <table class="lbt"><tr><th>#</th><th>Player</th><th style="text-align:right">Score</th><th style="text-align:right">Correct</th></tr>
+          ${g.players.map(p => `<tr><td>${medal(p.rank)}</td><td>${esc(p.avatar || '')} ${esc(p.name)}</td><td class="n"><b>${p.score}</b></td><td class="n">${p.correct}/${g.played}</td></tr>`).join('') || '<tr><td colspan="4">No players</td></tr>'}
+        </table>
+        <h5 style="font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px">Question by question</h5>
+        ${(g.questions || []).map((q, i) => {
+          const mx = Math.max(1, ...q.counts);
+          return `<div class="qrow"><div class="qt">${i + 1}. ${esc(q.text)} <span class="tiny">· ${q.type === 'poll' ? 'poll' : pct(q.right, q.answered) + '% correct'} · ${q.answered} answered</span></div>
+            ${q.options.map((o, j) => `<div class="rbar"><span class="${q.correct.includes(j) ? 'ok' : ''}">${q.correct.includes(j) ? '✓ ' : ''}${esc(o)}</span><div class="t"><i style="width:${q.counts[j] / mx * 100}%"></i></div><b>${q.counts[j]}</b></div>`).join('')}</div>`;
+        }).join('')}
+        <div style="text-align:right"><button class="btn line sm danger" data-delres="${gi}" type="button">Delete this result</button></div>
+      </div></details>`;
+  }).join('');
+}
+$('#resBody').addEventListener('click', async e => {
+  const c = e.target.closest('[data-csv]');
+  if (c) {
+    e.preventDefault();
+    const g = resCache[+c.dataset.csv];
+    const rows = [['Rank', 'Name', 'Score', 'Correct', 'Questions played']].concat(g.players.map(p => [p.rank, p.name, p.score, p.correct, g.played]));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' }));
+    a.download = (g.title || 'quiz').replace(/[^\w-]+/g, '-') + '-' + new Date(g.endedAt || Date.now()).toISOString().slice(0, 10) + '.csv';
+    a.click(); return;
+  }
+  const d = e.target.closest('[data-delres]');
+  if (d) {
+    const g = resCache[+d.dataset.delres];
+    if (!confirm('Delete this game result permanently?')) return;
+    try { await Results.remove(g.id); resCache.splice(+d.dataset.delres, 1); d.closest('details').remove(); toast('Result deleted'); } catch (err) { toast(err.message); }
+  }
+});
 
 /* ═════════ POLLS ═════════ */
 async function loadPolls() {

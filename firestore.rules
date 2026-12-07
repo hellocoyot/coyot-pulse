@@ -43,6 +43,11 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Saved final results of finished games.
+    match /results/{id} {
+      allow read, write: if isAdmin();
+    }
+
     // Live games. The game doc only ever holds the *current* question (answers are
     // revealed after time is up), so players can read it freely.
     match /games/{pin} {
