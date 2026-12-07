@@ -276,7 +276,7 @@ const httpServer = http.createServer(async (req, res) => {
     const file = path.join(ROOT, path.normalize(u));
     if (!MIME[ext] || BLOCKED.test(u) || !file.startsWith(ROOT + path.sep)) throw Object.assign(new Error(), { code: 'ENOENT' });
     const body = await readFile(file);
-    res.writeHead(200, { 'Content-Type': MIME[ext], 'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300', ...sec });
+    res.writeHead(200, { 'Content-Type': MIME[ext], 'Cache-Control': ['.html', '.js', '.css'].includes(ext) ? 'no-cache' : 'public, max-age=86400', ...sec });
     res.end(body);
   } catch (e) {
     res.writeHead(e.code === 'ENOENT' ? 404 : 500, { 'Content-Type': 'text/plain', ...sec });
